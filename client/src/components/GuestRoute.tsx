@@ -1,0 +1,22 @@
+import { Navigate, Outlet } from 'react-router'
+import { useAppSelector } from '../store/hooks'
+
+export function GuestRoute() {
+  const status = useAppSelector((state) => state.auth.status)
+
+  if (status === 'checking') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <p role="status" className="text-sm font-medium text-slate-600">
+          Checking your session…
+        </p>
+      </div>
+    )
+  }
+
+  if (status === 'authenticated') {
+    return <Navigate to="/" replace />
+  }
+
+  return <Outlet />
+}
