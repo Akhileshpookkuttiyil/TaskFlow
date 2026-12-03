@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+body {
+  @apply min-h-screen bg-slate-50 font-sans text-slate-900 antialiased;
+}
+
+.project-page { @apply mx-auto max-w-4xl space-y-5; }
+.project-page h1 { @apply text-2xl font-semibold tracking-tight; }
+.project-page h2 { @apply text-lg font-semibold; }
+.project-page label { @apply block text-sm font-medium text-slate-700; }
+.project-panel { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6; }
+.project-input { @apply mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-teal-700; }
+.project-primary, .project-button, .project-danger { @apply rounded-md px-3 py-2 text-sm font-medium disabled:opacity-50; }
+.project-primary { @apply bg-teal-800 text-white hover:bg-teal-900; }
+.project-button { @apply border border-slate-300 bg-white hover:bg-slate-50; }
+.project-danger { @apply bg-red-700 text-white hover:bg-red-800; }
+.project-status { @apply shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700; }
