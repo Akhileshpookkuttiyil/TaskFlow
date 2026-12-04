@@ -15,6 +15,19 @@ export interface ProjectBase extends ProjectFields {
 export interface Project extends ProjectBase {
   owner?: string
   members?: string[]
+  createdAt?: string
+  updatedAt?: string
+}
+
+export function projectStatusBadgeClass(status: Status): string {
+  switch (status) {
+    case 'active':
+      return 'bg-teal-50 text-teal-800 border border-teal-200'
+    case 'on-hold':
+      return 'bg-amber-50 text-amber-800 border border-amber-200'
+    case 'completed':
+      return 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+  }
 }
 export interface ProjectDetail extends ProjectBase {
   owner: User

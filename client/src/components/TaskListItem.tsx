@@ -29,7 +29,7 @@ export function TaskListItem({ task, compactMode, showProject = true }: Props) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`break-words font-medium text-teal-800 ${
+              className={`min-w-0 break-words [overflow-wrap:anywhere] font-medium text-teal-800 ${
                 compactMode ? 'text-sm leading-tight' : ''
               }`}
             >
@@ -47,9 +47,11 @@ export function TaskListItem({ task, compactMode, showProject = true }: Props) {
             }`}
           >
             {showProject && task.project && (
-              <span className="truncate">Project: {task.project.name}</span>
+              <span className="max-w-full truncate">Project: {task.project.name}</span>
             )}
-            <span>Assignee: {task.assignee ? task.assignee.name : 'Unassigned'}</span>
+            <span className="max-w-full truncate">
+              Assignee: {task.assignee ? task.assignee.name : 'Unassigned'}
+            </span>
             {task.dueDate && (
               <span className={overdue ? 'font-medium text-red-700' : ''}>
                 Due {formatTaskDueDate(task.dueDate)}
