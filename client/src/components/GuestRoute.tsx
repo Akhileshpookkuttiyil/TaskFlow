@@ -6,7 +6,7 @@ export function GuestRoute() {
 
   if (status === 'checking') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4">
         <p role="status" className="text-sm font-medium text-slate-600">
           Checking your session…
         </p>
@@ -15,7 +15,7 @@ export function GuestRoute() {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to="/" replace />
+    return <Navigate to="/dashboard" replace />
   }
 
   return <Outlet />
