@@ -6,6 +6,10 @@ import { Task, type TaskPriority, type TaskStatus } from '../models/Task';
 import { User } from '../models/User';
 import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
+import {
+  resolveUpcomingDeadlineWindow,
+  UPCOMING_DEADLINES_LIMIT,
+} from '../utils/upcomingDeadlines';
 
 const ASSIGNED_TASKS_LIMIT = 5;
 const RECENT_ACTIVITY_LIMIT = 10;
@@ -63,6 +67,24 @@ interface AssignedTaskItem {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: Date | null;
+  project: EntitySummary;
+}
+
+interface UpcomingDeadlineAgg {
+  _id: Types.ObjectId;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: Date;
+  project: Types.ObjectId;
+}
+
+interface UpcomingDeadlineItem {
+  _id: Types.ObjectId;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: Date;
   project: EntitySummary;
 }
 
@@ -182,6 +204,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
       data: {
         counts: emptyCounts,
         assignedTasks: [],
+        upcomingDeadlines: [],
         recentActivity: [],
       },
     });
@@ -189,8 +212,15 @@ export const getDashboard = asyncHandler(async (req, res) => {
   }
 
   const now = new Date();
+  const upcomingWindow = resolveUpcomingDeadlineWindow(now, req.query.tz, req.query.tzOffset);
 
-  const [countsRows, assignedTaskRows, commentActivityRows, statusChangeActivityRows] =
+  const [
+    countsRows,
+    assignedTaskRows,
+    upcomingDeadlineRows,
+    commentActivityRows,
+    statusChangeActivityRows,
+  ] =
     await Promise.all([
       Task.aggregate<DashboardCountsAgg>([
         { $match: { project: { $in: accessibleProjectIds } } },
@@ -208,7 +238,20 @@ export const getDashboard = asyncHandler(async (req, res) => {
                     $and: [
                       { $ne: ['$status', 'completed'] },
                       { $eq: [{ $type: '$dueDate' }, 'date'] },
-                      { $lt: ['$dueDate', now] },
+                      {
+                        $cond: [
+                          {
+                            $and: [
+                              { $eq: [{ $hour: '$dueDate' }, 0] },
+                              { $eq: [{ $minute: '$dueDate' }, 0] },
+                              { $eq: [{ $second: '$dueDate' }, 0] },
+                              { $eq: [{ $millisecond: '$dueDate' }, 0] },
+                            ],
+                          },
+                          { $lt: ['$dueDate', upcomingWindow.dateOnlyStart] },
+                          { $lt: ['$dueDate', now] },
+                        ],
+                      },
                     ],
                   },
                   1,
@@ -253,6 +296,83 @@ export const getDashboard = asyncHandler(async (req, res) => {
             status: 1,
             priority: 1,
             dueDate: '$normalizedDueDate',
+            project: 1,
+          },
+        },
+      ]),
+      Task.aggregate<UpcomingDeadlineAgg>([
+        {
+          $match: {
+            project: { $in: accessibleProjectIds },
+            assignee: callerId,
+            status: { $in: ['pending', 'in-progress'] },
+            dueDate: {
+              $type: 'date',
+              $gte: upcomingWindow.broadLowerBound,
+              $lt: upcomingWindow.broadUpperBound,
+            },
+          },
+        },
+        {
+          $addFields: {
+            isDateOnlyDueDate: {
+              $and: [
+                { $eq: [{ $hour: '$dueDate' }, 0] },
+                { $eq: [{ $minute: '$dueDate' }, 0] },
+                { $eq: [{ $second: '$dueDate' }, 0] },
+                { $eq: [{ $millisecond: '$dueDate' }, 0] },
+              ],
+            },
+          },
+        },
+        {
+          $match: {
+            $expr: {
+              $cond: [
+                '$isDateOnlyDueDate',
+                {
+                  $and: [
+                    { $gte: ['$dueDate', upcomingWindow.dateOnlyStart] },
+                    { $lte: ['$dueDate', upcomingWindow.dateOnlyEnd] },
+                  ],
+                },
+                {
+                  $and: [
+                    { $gte: ['$dueDate', upcomingWindow.now] },
+                    { $lt: ['$dueDate', upcomingWindow.timestampEndExclusive] },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+        {
+          $addFields: {
+            effectiveDueAt: {
+              $cond: [
+                '$isDateOnlyDueDate',
+                { $add: ['$dueDate', upcomingWindow.dateOnlySortShiftMs] },
+                '$dueDate',
+              ],
+            },
+          },
+        },
+        {
+          $sort: {
+            effectiveDueAt: 1,
+            dueDate: 1,
+            createdAt: -1,
+            _id: -1,
+          },
+        },
+        { $limit: UPCOMING_DEADLINES_LIMIT },
+        {
+          $project: {
+            _id: 1,
+            title: 1,
+            status: 1,
+            priority: 1,
+            dueDate: 1,
             project: 1,
           },
         },
@@ -350,6 +470,21 @@ export const getDashboard = asyncHandler(async (req, res) => {
     });
   }
 
+  const upcomingDeadlines: UpcomingDeadlineItem[] = [];
+  for (const task of upcomingDeadlineRows) {
+    const project = projectById.get(task.project.toString());
+    if (!project) continue;
+
+    upcomingDeadlines.push({
+      _id: task._id,
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      dueDate: task.dueDate,
+      project,
+    });
+  }
+
   const activityCandidates: ActivityCandidate[] = [
     ...commentActivityRows.map((row) => ({
       type: 'comment' as const,
@@ -429,6 +564,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
     data: {
       counts,
       assignedTasks,
+      upcomingDeadlines,
       recentActivity,
     },
   });
