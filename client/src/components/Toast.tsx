@@ -18,9 +18,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={notify}>
       {children}
       {toast && (
-        <div className={`fixed bottom-5 right-5 z-50 flex max-w-[90vw] gap-4 rounded-lg px-4 py-3 text-sm text-white shadow-lg ${toast.kind === 'error' ? 'bg-red-800' : 'bg-teal-800'}`}>
-          <span role={toast.kind === 'error' ? 'alert' : 'status'}>{toast.message}</span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button>
+        <div
+          className={`fixed bottom-5 right-5 z-[60] flex max-w-[calc(100vw-2.5rem)] items-start gap-3 rounded-lg px-4 py-3 text-sm text-white shadow-lg ${
+            toast.kind === 'error' ? 'bg-red-800' : 'bg-teal-800'
+          }`}
+        >
+          <span
+            role={toast.kind === 'error' ? 'alert' : 'status'}
+            className="min-w-0 break-words [overflow-wrap:anywhere]"
+          >
+            {toast.message}
+          </span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast(null)}
+            className="-mr-1 -mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-base leading-none text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            ×
+          </button>
         </div>
       )}
     </ToastContext.Provider>

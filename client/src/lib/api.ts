@@ -34,9 +34,14 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const requestUrl = axios.isAxiosError(error) ? error.config?.url : undefined
+    const isPublicAuthRequest =
+      requestUrl === '/auth/login' || requestUrl === '/auth/register'
+
     if (
       axios.isAxiosError(error) &&
       error.response?.status === 401 &&
+      !isPublicAuthRequest &&
       localStorage.getItem(TOKEN_KEY)
     ) {
       localStorage.removeItem(TOKEN_KEY)
@@ -46,6 +51,18 @@ api.interceptors.response.use(
     return Promise.reject(error)
   },
 )
+
+export function shouldRetryApiQuery(failureCount: number, error: unknown): boolean {
+  if (
+    axios.isAxiosError(error) &&
+    error.response &&
+    error.response.status >= 400 &&
+    error.response.status < 500
+  ) {
+    return false
+  }
+  return failureCount < 1
+}
 
 export function apiFieldErrors(error: unknown): Record<string, string> {
   if (!axios.isAxiosError<ApiErrorResponse>(error)) {
