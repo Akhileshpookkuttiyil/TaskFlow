@@ -376,24 +376,64 @@ export function AppLayout() {
           </div>
         </nav>
 
-        <div
-          title={sidebarCollapsed ? 'TaskFlow' : undefined}
-          className={`shrink-0 overflow-hidden border-t border-slate-200/80 py-3.5 transition-[padding] duration-200 ease-in-out ${
-            sidebarCollapsed ? 'px-4 lg:px-[26.5px]' : 'px-4'
-          }`}
-        >
-          <div className="flex items-center whitespace-nowrap">
-            <WorkspaceBrandMark className="h-[15px] w-[18px]" />
-            <span
-              className={`ml-2 overflow-hidden whitespace-nowrap text-sm font-medium tracking-[-0.015em] text-slate-600 transition-[max-width,opacity,margin] duration-200 ease-in-out ${
+        <div className="shrink-0 space-y-1 border-t border-slate-200/80 p-3">
+          <NavLink
+            to="/profile"
+            end
+            title={sidebarCollapsed ? 'Profile' : undefined}
+            aria-label="Profile"
+            onClick={handleProfileClick}
+            className={({ isActive }) =>
+              `group flex h-9 items-center overflow-hidden whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
                 sidebarCollapsed
-                  ? 'max-w-[120px] opacity-100 lg:ml-0 lg:max-w-0 lg:opacity-0'
-                  : 'max-w-[120px] opacity-100'
-              }`}
-            >
-              TaskFlow
+                  ? 'w-full px-3 lg:mx-auto lg:w-9 lg:justify-center lg:px-0'
+                  : 'w-full px-3'
+              } ${
+                isActive
+                  ? 'bg-teal-50 text-teal-800'
+                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <User
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className={`h-4 w-4 shrink-0 transition-colors ${
+                    isActive
+                      ? 'text-teal-700'
+                      : 'text-slate-400 group-hover:text-slate-600'
+                  }`}
+                />
+                <span className={`ml-2.5 truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                  Profile
+                </span>
+              </>
+            )}
+          </NavLink>
+
+          <button
+            type="button"
+            disabled={logoutMutation.isPending}
+            onClick={handleLogoutClick}
+            title={sidebarCollapsed ? 'Log out' : undefined}
+            aria-label="Log out"
+            className={`group flex h-9 items-center overflow-hidden whitespace-nowrap rounded-lg text-sm font-medium text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-50 ${
+              sidebarCollapsed
+                ? 'w-full px-3 lg:mx-auto lg:w-9 lg:justify-center lg:px-0'
+                : 'w-full px-3'
+            }`}
+          >
+            <LogOut
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-rose-600"
+            />
+            <span className={`ml-2.5 truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+              {logoutMutation.isPending ? 'Logging out…' : 'Log out'}
             </span>
-          </div>
+          </button>
         </div>
       </aside>
 
@@ -439,19 +479,21 @@ export function AppLayout() {
                   aria-controls={accountMenuOpen ? accountMenuId : undefined}
                   onClick={handleAccountTriggerClick}
                   onKeyDown={handleAccountTriggerKeyDown}
-                  className={`group flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:gap-2.5 sm:px-2 ${
-                    accountMenuOpen ? 'bg-slate-100/80' : 'hover:bg-slate-100/70'
+                  className={`group flex min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+                    accountMenuOpen
+                      ? 'border-slate-300 bg-slate-50'
+                      : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
                   <span className="sr-only sm:hidden">Account menu for {user.name}</span>
                   <span
                     aria-hidden="true"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-teal-200/80 bg-teal-50 text-xs font-medium tracking-tight text-teal-800"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-xs font-semibold tracking-tight text-teal-700 ring-1 ring-teal-200/70"
                   >
                     {getUserInitials(user.name)}
                   </span>
                   <span className="hidden min-w-0 text-left sm:block">
-                    <span className="block max-w-[150px] truncate text-sm font-medium leading-tight text-slate-900 lg:max-w-[190px]">
+                    <span className="block max-w-[150px] truncate text-sm font-medium leading-tight text-slate-800 lg:max-w-[190px]">
                       {user.name}
                     </span>
                     <span className="block max-w-[150px] truncate text-xs leading-tight text-slate-500 lg:max-w-[190px]">
@@ -475,14 +517,23 @@ export function AppLayout() {
                     role="menu"
                     aria-label="Account menu"
                     onKeyDown={handleAccountMenuKeyDown}
-                    className="absolute right-0 top-full z-30 mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
+                    className="absolute right-0 top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
                   >
+                    <div className="mb-1 border-b border-slate-100 px-2.5 py-2">
+                      <p className="truncate text-sm font-medium leading-tight text-slate-900">
+                        {user.name}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs leading-tight text-slate-500">
+                        {user.email}
+                      </p>
+                    </div>
+
                     <Link
                       ref={profileMenuItemRef}
                       to="/profile"
                       role="menuitem"
                       onClick={handleProfileClick}
-                      className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus:bg-slate-100/80 focus:text-slate-900 focus:outline-none"
+                      className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus:bg-slate-100/80 focus:text-slate-900 focus:outline-none"
                     >
                       <User
                         aria-hidden="true"
@@ -498,14 +549,14 @@ export function AppLayout() {
                       role="menuitem"
                       disabled={logoutMutation.isPending}
                       onClick={handleLogoutClick}
-                      className="group mt-0.5 flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus:bg-slate-100/80 focus:text-slate-900 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                      className="group mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 focus:bg-rose-50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <LogOut
                         aria-hidden="true"
                         strokeWidth={1.75}
-                        className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-600 group-focus:text-slate-600"
+                        className="h-4 w-4 shrink-0 text-rose-500 group-hover:text-rose-600 group-focus:text-rose-600"
                       />
-                      <span>{logoutMutation.isPending ? 'Logging out…' : 'Logout'}</span>
+                      <span>{logoutMutation.isPending ? 'Logging out…' : 'Log out'}</span>
                     </button>
                   </div>
                 )}
