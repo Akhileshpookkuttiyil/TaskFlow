@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import { Link } from 'react-router'
 import { AuthFormField } from '../components/auth/AuthFormField'
 import {
@@ -9,7 +10,6 @@ import {
   SpinnerIcon,
   UserIcon,
 } from '../components/auth/AuthIcons'
-import { useToast } from '../components/Toast'
 import { api, apiError, apiFieldErrors, TOKEN_KEY, type ApiSuccessResponse } from '../lib/api'
 import { queryClient } from '../lib/queryClient'
 import { setAuthenticated, type User } from '../store/authSlice'
@@ -31,7 +31,6 @@ const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function RegisterPage() {
   const dispatch = useAppDispatch()
-  const toast = useToast()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -50,13 +49,14 @@ export function RegisterPage() {
       return data.data
     },
     onSuccess: ({ token, user }) => {
+      void queryClient.cancelQueries()
       queryClient.clear()
       localStorage.setItem(TOKEN_KEY, token)
       dispatch(setAuthenticated(user))
-      toast('success', 'Account created.')
+      toast.success('Account created.')
     },
     onError: (error) => {
-      toast('error', apiError(error))
+      toast.error(apiError(error))
     },
     onSettled: () => {
       submittingRef.current = false

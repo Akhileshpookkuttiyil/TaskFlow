@@ -1,12 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { Toaster } from 'react-hot-toast'
 import { Navigate, Route, Routes } from 'react-router'
 import { GuestRoute } from './components/GuestRoute'
 import { ProtectedRoute } from './components/ProtectedRoute'
-import { ToastProvider } from './components/Toast'
 import { AppLayout } from './layouts/AppLayout'
 import { AuthLayout } from './layouts/AuthLayout'
 import { api, TOKEN_KEY, type ApiSuccessResponse } from './lib/api'
+import { queryClient } from './lib/queryClient'
 import { DashboardPage } from './pages/DashboardPage'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
@@ -19,6 +20,7 @@ import { TasksPage } from './pages/TasksPage'
 import {
   setAnonymous,
   setAuthenticated,
+  setChecking,
   setUnavailable,
   type User,
 } from './store/authSlice'
@@ -27,6 +29,32 @@ import { useAppDispatch, useAppSelector } from './store/hooks'
 function AuthBootstrap() {
   const dispatch = useAppDispatch()
   const status = useAppSelector((state) => state.auth.status)
+  const [syncId, setSyncId] = useState(0)
+
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== TOKEN_KEY) {
+        return
+      }
+
+      void queryClient.cancelQueries()
+      queryClient.clear()
+
+      const nextToken = localStorage.getItem(TOKEN_KEY)
+      if (!nextToken) {
+        dispatch(setAnonymous())
+        return
+      }
+
+      dispatch(setChecking())
+      setSyncId((count) => count + 1)
+    }
+
+    window.addEventListener('storage', handleStorage)
+    return () => {
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [dispatch])
 
   useEffect(() => {
     if (status !== 'checking') {
@@ -44,10 +72,13 @@ function AuthBootstrap() {
     api
       .get<ApiSuccessResponse<{ user: User }>>('/auth/me', { signal: controller.signal })
       .then(({ data }) => {
+        if (localStorage.getItem(TOKEN_KEY) !== token) {
+          return
+        }
         dispatch(setAuthenticated(data.data.user))
       })
       .catch((error: unknown) => {
-        if (axios.isCancel(error)) {
+        if (axios.isCancel(error) || localStorage.getItem(TOKEN_KEY) !== token) {
           return
         }
         // 401 is handled by the Axios response interceptor in lib/api.ts.
@@ -60,14 +91,15 @@ function AuthBootstrap() {
     return () => {
       controller.abort()
     }
-  }, [dispatch, status])
+  }, [dispatch, status, syncId])
 
   return null
 }
 
 export function App() {
   return (
-    <ToastProvider>
+    <>
+      <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
       <AuthBootstrap />
       <Routes>
         <Route element={<GuestRoute />}>
@@ -91,6 +123,6 @@ export function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </ToastProvider>
+    </>
   )
 }

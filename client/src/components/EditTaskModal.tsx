@@ -44,6 +44,7 @@ export function EditTaskModal({
       onClose={onClose}
     >
       <TaskForm
+        key={task._id}
         mode="edit"
         lockedProject={project}
         initialTask={task}

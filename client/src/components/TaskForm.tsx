@@ -7,10 +7,9 @@ import {
   type FormEvent,
   type RefObject,
 } from 'react'
-import axios from 'axios'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, ChevronDown, Folder, Lock } from 'lucide-react'
-import { apiError, apiFieldErrors } from '../lib/api'
+import { apiError, apiFieldErrors, shouldRetryApiQuery } from '../lib/api'
 import {
   detailKey as projectDetailKey,
   getProject,
@@ -98,6 +97,26 @@ interface FormErrors {
 
 type ErrorField = keyof FormErrors
 
+interface EditTaskSnapshot {
+  title: string
+  description: string
+  priority: TaskPriority
+  status: TaskStatus
+  dueDate: string
+  assignee: string
+}
+
+function createEditTaskSnapshot(task: Task): EditTaskSnapshot {
+  return {
+    title: task.title.trim(),
+    description: task.description.trim(),
+    priority: task.priority,
+    status: task.status,
+    dueDate: toDateInputValue(task.dueDate ?? null),
+    assignee: task.assignee?._id ?? '',
+  }
+}
+
 const PRIORITY_OPTIONS = Object.entries(taskPriorities) as Array<[TaskPriority, string]>
 const STATUS_OPTIONS = Object.entries(taskStatuses) as Array<[TaskStatus, string]>
 
@@ -107,18 +126,6 @@ function isTaskPriority(value: string): value is TaskPriority {
 
 function isTaskStatus(value: string): value is TaskStatus {
   return value in taskStatuses
-}
-
-function shouldRetryProjectDetail(failureCount: number, error: unknown): boolean {
-  if (
-    axios.isAxiosError(error) &&
-    error.response &&
-    error.response.status >= 400 &&
-    error.response.status < 500
-  ) {
-    return false
-  }
-  return failureCount < 1
 }
 
 export function TaskForm(props: TaskFormProps) {
@@ -140,13 +147,25 @@ export function TaskForm(props: TaskFormProps) {
       ? props.defaultProjectId
       : ''
 
+  const [initialEditSnapshot] = useState<EditTaskSnapshot | null>(() =>
+    mode === 'edit' ? createEditTaskSnapshot(initialTask) : null,
+  )
+
   const [projectId, setProjectId] = useState(initialProjectId)
   const [title, setTitle] = useState(initialTask?.title ?? '')
   const [description, setDescription] = useState(initialTask?.description ?? '')
-  const [priority, setPriority] = useState<TaskPriority>(initialTask?.priority ?? 'medium')
-  const [status, setStatus] = useState<TaskStatus>(initialTask?.status ?? 'pending')
-  const [dueDate, setDueDate] = useState(toDateInputValue(initialTask?.dueDate ?? null))
-  const [assignee, setAssignee] = useState(initialTask?.assignee?._id ?? '')
+  const [priority, setPriority] = useState<TaskPriority>(
+    initialEditSnapshot?.priority ?? initialTask?.priority ?? 'medium',
+  )
+  const [status, setStatus] = useState<TaskStatus>(
+    initialEditSnapshot?.status ?? initialTask?.status ?? 'pending',
+  )
+  const [dueDate, setDueDate] = useState(
+    () => initialEditSnapshot?.dueDate ?? toDateInputValue(initialTask?.dueDate ?? null),
+  )
+  const [assignee, setAssignee] = useState(
+    initialEditSnapshot?.assignee ?? initialTask?.assignee?._id ?? '',
+  )
   const [errors, setErrors] = useState<FormErrors>({})
   const [clearedServerFields, setClearedServerFields] = useState<Set<ErrorField>>(() => new Set())
   const [dismissedServerError, setDismissedServerError] = useState(false)
@@ -168,7 +187,7 @@ export function TaskForm(props: TaskFormProps) {
     queryKey: projectDetailKey(selectedProjectId),
     queryFn: ({ signal }) => getProject(selectedProjectId, signal),
     enabled: !lockedProject && OBJECT_ID_REGEX.test(selectedProjectId),
-    retry: shouldRetryProjectDetail,
+    retry: shouldRetryApiQuery,
   })
 
   const activeProject =
@@ -340,14 +359,29 @@ export function TaskForm(props: TaskFormProps) {
         assignee: assignee || null,
       })
     } else {
-      props.onSubmit({
-        title: trimmedTitle,
-        description: trimmedDescription,
-        priority,
-        status,
-        dueDate: trimmedDueDate || null,
-        assignee: assignee || null,
-      })
+      const snapshot = initialEditSnapshot ?? createEditTaskSnapshot(props.initialTask)
+      const patch: UpdateTaskPayload = {}
+
+      if (trimmedTitle !== snapshot.title) {
+        patch.title = trimmedTitle
+      }
+      if (trimmedDescription !== snapshot.description) {
+        patch.description = trimmedDescription
+      }
+      if (priority !== snapshot.priority) {
+        patch.priority = priority
+      }
+      if (status !== snapshot.status) {
+        patch.status = status
+      }
+      if (trimmedDueDate !== snapshot.dueDate) {
+        patch.dueDate = trimmedDueDate || null
+      }
+      if (assignee !== snapshot.assignee) {
+        patch.assignee = assignee || null
+      }
+
+      props.onSubmit(patch)
     }
   }
 

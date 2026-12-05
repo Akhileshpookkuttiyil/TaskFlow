@@ -45,6 +45,7 @@ api.interceptors.response.use(
       localStorage.getItem(TOKEN_KEY)
     ) {
       localStorage.removeItem(TOKEN_KEY)
+      void queryClient.cancelQueries()
       queryClient.clear()
       store.dispatch(setAnonymous())
     }

@@ -203,6 +203,11 @@ export function getEligibleAssignees(project: ProjectDetail | undefined): Eligib
 }
 
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/
+const UTC_MIDNIGHT_ISO_REGEX = /^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/
+
+export function isDateOnlyDueDate(dueDate: string): boolean {
+  return DATE_ONLY_REGEX.test(dueDate) || UTC_MIDNIGHT_ISO_REGEX.test(dueDate)
+}
 
 export function isValidDateInput(value: string): boolean {
   if (!DATE_ONLY_REGEX.test(value)) {
@@ -222,17 +227,17 @@ export function toDateInputValue(dueDate: string | null): string {
   if (!dueDate) {
     return ''
   }
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(dueDate)
-  if (match && isValidDateInput(match[1])) {
-    return match[1]
+  if (isDateOnlyDueDate(dueDate)) {
+    const ymd = dueDate.slice(0, 10)
+    return isValidDateInput(ymd) ? ymd : ''
   }
   const parsed = new Date(dueDate)
   if (Number.isNaN(parsed.getTime())) {
     return ''
   }
-  const year = parsed.getUTCFullYear()
-  const month = String(parsed.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(parsed.getUTCDate()).padStart(2, '0')
+  const year = parsed.getFullYear()
+  const month = String(parsed.getMonth() + 1).padStart(2, '0')
+  const day = String(parsed.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
 
@@ -252,7 +257,7 @@ export function isTaskOverdue(task: Pick<Task, 'dueDate' | 'status'>): boolean {
   if (Number.isNaN(parsed.getTime())) {
     return false
   }
-  if (task.dueDate.endsWith('T00:00:00.000Z') || DATE_ONLY_REGEX.test(task.dueDate)) {
+  if (isDateOnlyDueDate(task.dueDate)) {
     return task.dueDate.slice(0, 10) < localTodayYmd()
   }
   return parsed.getTime() < Date.now()
@@ -295,7 +300,7 @@ export function formatTaskDueDate(dueDate: string | null): string {
   if (Number.isNaN(parsed.getTime())) {
     return dueDate
   }
-  if (dueDate.endsWith('T00:00:00.000Z') || DATE_ONLY_REGEX.test(dueDate)) {
+  if (isDateOnlyDueDate(dueDate)) {
     return utcDateFormatter.format(parsed)
   }
   return localDateFormatter.format(parsed)

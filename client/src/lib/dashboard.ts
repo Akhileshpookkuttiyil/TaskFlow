@@ -1,6 +1,10 @@
-import axios from 'axios'
 import { api, type ApiSuccessResponse } from './api'
-import { formatTaskDueDate, type TaskPriority, type TaskStatus } from './tasks'
+import {
+  formatTaskDueDate,
+  isDateOnlyDueDate,
+  type TaskPriority,
+  type TaskStatus,
+} from './tasks'
 
 export interface DashboardEntityRef {
   _id: string
@@ -93,19 +97,6 @@ export async function getDashboard(signal?: AbortSignal): Promise<DashboardData>
   return data.data
 }
 
-export function shouldRetryDashboard(failureCount: number, error: unknown): boolean {
-  if (
-    axios.isAxiosError(error) &&
-    error.response &&
-    error.response.status >= 400 &&
-    error.response.status < 500
-  ) {
-    return false
-  }
-  return failureCount < 1
-}
-
-const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/
 const MS_PER_DAY = 86_400_000
 
 export function isDashboardTaskOverdue(
@@ -119,7 +110,7 @@ export function isDashboardTaskOverdue(
   if (Number.isNaN(parsed)) {
     return false
   }
-  if (task.dueDate.endsWith('T00:00:00.000Z') || DATE_ONLY_REGEX.test(task.dueDate)) {
+  if (isDateOnlyDueDate(task.dueDate)) {
     const now = new Date(nowMs)
     const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     return task.dueDate.slice(0, 10) < localToday
@@ -166,7 +157,7 @@ export function formatUpcomingDeadline(
     }
   }
 
-  const isDateOnly = dueDate.endsWith('T00:00:00.000Z') || DATE_ONLY_REGEX.test(dueDate)
+  const isDateOnly = isDateOnlyDueDate(dueDate)
   const now = new Date(nowMs)
   const todayUtcMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
 

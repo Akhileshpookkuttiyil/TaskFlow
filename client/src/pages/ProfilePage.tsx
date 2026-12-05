@@ -1,8 +1,8 @@
 import { useId, useRef } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Calendar, LogOut, Mail, User } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router'
-import { useToast } from '../components/Toast'
 import { api, TOKEN_KEY } from '../lib/api'
 import { queryClient } from '../lib/queryClient'
 import { setAnonymous } from '../store/authSlice'
@@ -71,9 +71,7 @@ function ProfileSummaryAccent() {
 export function ProfilePage() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
-  const toast = useToast()
   const user = useAppSelector((state) => state.auth.user)
-  const compactMode = useAppSelector((state) => state.ui.compactMode)
   const accountInfoHeadingId = useId()
   const logoutInFlightRef = useRef(false)
 
@@ -82,11 +80,12 @@ export function ProfilePage() {
     onSettled: () => {
       logoutInFlightRef.current = false
       localStorage.removeItem(TOKEN_KEY)
+      void queryClient.cancelQueries()
       queryClient.clear()
       dispatch(setSidebarOpen(false))
       navigate('/', { replace: true })
       dispatch(setAnonymous())
-      toast('success', 'Logged out.')
+      toast.success('Logged out.')
     },
   })
 
@@ -106,16 +105,12 @@ export function ProfilePage() {
   const formattedMemberSince = formatMemberSince(user.createdAt)
   const hasValidCreatedAt = Boolean(user.createdAt && formattedMemberSince !== '—')
 
-  const rowClassName = `grid grid-cols-1 gap-1 sm:grid-cols-[190px_minmax(0,1fr)] sm:items-start sm:gap-4 md:grid-cols-[210px_minmax(0,1fr)] ${
-    compactMode ? 'py-2.5 first:pt-1 last:pb-0' : 'py-3.5 first:pt-1.5 last:pb-0.5'
-  }`
+  const rowClassName =
+    'grid grid-cols-1 gap-1 py-3.5 first:pt-1.5 last:pb-0.5 sm:grid-cols-[190px_minmax(0,1fr)] sm:items-start sm:gap-4 md:grid-cols-[210px_minmax(0,1fr)]'
 
   return (
     <div className="mx-auto w-full max-w-[1280px]">
-      <div
-        data-compact={compactMode}
-        className={`w-full max-w-2xl ${compactMode ? 'space-y-4' : 'space-y-5'}`}
-      >
+      <div className="w-full max-w-2xl space-y-5">
         <header className="space-y-0.5">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Profile</h1>
           <p className="text-sm text-slate-500">View your TaskFlow account details.</p>
@@ -123,26 +118,18 @@ export function ProfilePage() {
 
         <section
           aria-label="Profile summary"
-          className={`relative overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
-            compactMode ? 'px-4 py-3.5 sm:px-5 sm:py-4' : 'px-5 py-4 sm:px-6 sm:py-5'
-          }`}
+          className="relative overflow-hidden rounded-xl border border-slate-200/90 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-6 sm:py-5"
         >
           <ProfileSummaryAccent />
-          <div className={`relative z-10 flex items-center ${compactMode ? 'gap-3.5' : 'gap-4'}`}>
+          <div className="relative z-10 flex items-center gap-4">
             <span
               aria-hidden="true"
-              className={`flex shrink-0 items-center justify-center border border-teal-200/70 bg-teal-50 font-semibold tracking-tight text-teal-800 ${
-                compactMode ? 'h-12 w-12 rounded-lg text-base' : 'h-14 w-14 rounded-xl text-xl'
-              }`}
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-teal-200/70 bg-teal-50 text-xl font-semibold tracking-tight text-teal-800"
             >
               {initials}
             </span>
             <div className="min-w-0 flex-1 space-y-0.5">
-              <h2
-                className={`break-words [overflow-wrap:anywhere] font-semibold leading-snug text-slate-900 ${
-                  compactMode ? 'text-[15px]' : 'text-base sm:text-[17px]'
-                }`}
-              >
+              <h2 className="break-words [overflow-wrap:anywhere] text-base font-semibold leading-snug text-slate-900 sm:text-[17px]">
                 {user.name}
               </h2>
               <p className="break-words [overflow-wrap:anywhere] text-sm text-slate-500">
@@ -154,9 +141,7 @@ export function ProfilePage() {
 
         <section
           aria-labelledby={accountInfoHeadingId}
-          className={`rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
-            compactMode ? 'px-4 py-4 sm:px-5' : 'px-5 py-5 sm:px-6'
-          }`}
+          className="rounded-xl border border-slate-200/90 bg-white px-5 py-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-6"
         >
           <h2
             id={accountInfoHeadingId}
@@ -165,7 +150,7 @@ export function ProfilePage() {
             Account Information
           </h2>
 
-          <dl className={`divide-y divide-slate-100 ${compactMode ? 'mt-2.5' : 'mt-3.5'}`}>
+          <dl className="mt-3.5 divide-y divide-slate-100">
             <div className={rowClassName}>
               <dt className="flex items-center gap-2.5 text-sm leading-5 font-normal text-slate-500">
                 <User
@@ -220,9 +205,7 @@ export function ProfilePage() {
             disabled={logoutMutation.isPending}
             aria-busy={logoutMutation.isPending}
             onClick={handleLogoutClick}
-            className={`group inline-flex items-center gap-2 rounded-lg border border-slate-300/90 bg-white text-sm font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 ${
-              compactMode ? 'px-3.5 py-1.5' : 'px-4 py-2'
-            }`}
+            className="group inline-flex items-center gap-2 rounded-lg border border-slate-300/90 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <LogOut
               aria-hidden="true"

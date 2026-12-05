@@ -20,10 +20,10 @@ import {
   Trash2,
   User,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { Link, useNavigate, useParams } from 'react-router'
 import { DeleteConfirmation } from '../components/DeleteConfirmation'
 import { EditTaskModal } from '../components/EditTaskModal'
-import { useToast } from '../components/Toast'
 import { apiError, shouldRetryApiQuery } from '../lib/api'
 import { dashboardKey } from '../lib/dashboard'
 import { detailKey as projectDetailKey, getProject } from '../lib/projects'
@@ -188,14 +188,14 @@ function PriorityIndicator({ priority }: { priority: TaskPriority }) {
   )
 }
 
-function TaskDetailSkeleton({ compactMode }: { compactMode: boolean }) {
+function TaskDetailSkeleton() {
   return (
-    <div aria-busy="true" className={compactMode ? 'space-y-4' : 'space-y-5'}>
+    <div aria-busy="true" className="space-y-5">
       <p role="status" className="sr-only">
         Loading task…
       </p>
 
-      <div className={`${compactMode ? 'space-y-2' : 'space-y-2.5'} motion-safe:animate-pulse`}>
+      <div className="space-y-2.5 motion-safe:animate-pulse">
         <div className="flex items-center gap-2">
           <div className="h-3.5 w-14 rounded bg-slate-200/80" />
           <div className="h-3.5 w-3 rounded bg-slate-200/60" />
@@ -206,11 +206,7 @@ function TaskDetailSkeleton({ compactMode }: { compactMode: boolean }) {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <div
-              className={`shrink-0 rounded-lg bg-slate-200/75 ${
-                compactMode ? 'h-9 w-9' : 'h-10 w-10'
-              }`}
-            />
+            <div className="h-10 w-10 shrink-0 rounded-lg bg-slate-200/75" />
             <div className="h-6 w-48 max-w-full rounded bg-slate-200/80" />
           </div>
 
@@ -226,9 +222,7 @@ function TaskDetailSkeleton({ compactMode }: { compactMode: boolean }) {
           {Array.from({ length: 4 }, (_, index) => (
             <div
               key={index}
-              className={`motion-safe:animate-pulse ${
-                compactMode ? 'px-3.5 py-2.5 sm:px-4 sm:py-3' : 'px-4 py-3.5 sm:px-5 sm:py-4'
-              } ${
+              className={`px-4 py-3.5 motion-safe:animate-pulse sm:px-5 sm:py-4 ${
                 index < 2
                   ? 'border-b border-slate-100 md:border-b-0'
                   : index === 2
@@ -245,17 +239,9 @@ function TaskDetailSkeleton({ compactMode }: { compactMode: boolean }) {
         </div>
       </div>
 
-      <div
-        className={`grid grid-cols-1 items-start lg:grid-cols-[minmax(0,1fr)_276px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] ${
-          compactMode ? 'gap-4' : 'gap-5'
-        }`}
-      >
-        <div className={compactMode ? 'space-y-4' : 'space-y-5'}>
-          <div
-            className={`rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse ${
-              compactMode ? 'p-4 sm:px-5' : 'p-5 sm:px-6'
-            }`}
-          >
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_276px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="space-y-5">
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse sm:px-6">
             <div className="h-5 w-24 rounded bg-slate-100" />
             <div className="mt-3 space-y-2">
               <div className="h-4 w-3/4 rounded bg-slate-100" />
@@ -263,11 +249,7 @@ function TaskDetailSkeleton({ compactMode }: { compactMode: boolean }) {
             </div>
           </div>
 
-          <div
-            className={`rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse ${
-              compactMode ? 'p-4 sm:px-5' : 'p-5 sm:px-6'
-            }`}
-          >
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse sm:px-6">
             <div className="h-5 w-28 rounded bg-slate-100" />
             <div className="mt-4 flex items-start gap-3">
               <div className="h-8 w-8 shrink-0 rounded-full bg-slate-100" />
@@ -289,12 +271,8 @@ function TaskDetailSkeleton({ compactMode }: { compactMode: boolean }) {
           </div>
         </div>
 
-        <div className={compactMode ? 'space-y-4' : 'space-y-5'}>
-          <div
-            className={`rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse ${
-              compactMode ? 'p-4' : 'p-5'
-            }`}
-          >
+        <div className="space-y-5">
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse">
             <div className="h-5 w-32 rounded bg-slate-100" />
             <div className="mt-4 space-y-4">
               <div className="space-y-2">
@@ -314,11 +292,7 @@ function TaskDetailSkeleton({ compactMode }: { compactMode: boolean }) {
             </div>
           </div>
 
-          <div
-            className={`rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse ${
-              compactMode ? 'p-4' : 'p-5'
-            }`}
-          >
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] motion-safe:animate-pulse">
             <div className="h-5 w-28 rounded bg-slate-100" />
             <div className="mt-4 space-y-2.5">
               <div className="flex items-center gap-2">
@@ -342,7 +316,6 @@ export function TaskDetailPage() {
 
 function TaskDetail({ id }: { id: string }) {
   const user = useAppSelector((state) => state.auth.user)
-  const compactMode = useAppSelector((state) => state.ui.compactMode)
 
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -364,7 +337,6 @@ function TaskDetail({ id }: { id: string }) {
   const statusSelectId = useId()
   const commentInputId = useId()
   const actionsMenuId = useId()
-  const toast = useToast()
   const navigate = useNavigate()
   const client = useQueryClient()
 
@@ -444,7 +416,7 @@ function TaskDetail({ id }: { id: string }) {
     }
   }, [actionsMenuOpen])
 
-  const onError = (error: unknown) => toast('error', apiError(error))
+  const onError = (error: unknown) => toast.error(apiError(error))
 
   const editMutation = useMutation({
     mutationFn: (payload: UpdateTaskPayload) => updateTask(id, payload),
@@ -457,7 +429,7 @@ function TaskDetail({ id }: { id: string }) {
       if (!deletedRef.current) {
         void client.invalidateQueries({ queryKey: taskHistoryKey(id) })
       }
-      toast('success', 'Task updated.')
+      toast.success('Task updated.')
     },
     onSettled: () => {
       editTaskInFlightRef.current = false
@@ -482,6 +454,11 @@ function TaskDetail({ id }: { id: string }) {
     if (editMutation.isPending || editTaskInFlightRef.current) {
       return
     }
+    if (Object.keys(payload).length === 0) {
+      closeEditTaskModal()
+      toast('No changes to save.')
+      return
+    }
     editTaskInFlightRef.current = true
     editMutation.mutate(payload)
   }
@@ -496,7 +473,7 @@ function TaskDetail({ id }: { id: string }) {
       if (!deletedRef.current) {
         void client.invalidateQueries({ queryKey: taskHistoryKey(id) })
       }
-      toast('success', 'Task status updated.')
+      toast.success('Task status updated.')
     },
     onSettled: () => {
       statusUpdateInFlightRef.current = false
@@ -509,7 +486,7 @@ function TaskDetail({ id }: { id: string }) {
     onSuccess: (createdComment) => {
       setCommentDraft('')
       setCommentValidationError(null)
-      toast('success', 'Comment posted.')
+      toast.success('Comment posted.')
       if (!deletedRef.current) {
         client.setQueryData<TaskComment[]>(taskCommentsKey(id), (previous) => {
           if (!previous) {
@@ -549,7 +526,7 @@ function TaskDetail({ id }: { id: string }) {
       client.removeQueries({ queryKey: taskHistoryKey(id) })
       void client.invalidateQueries({ queryKey: taskListKey })
       void client.invalidateQueries({ queryKey: dashboardKey })
-      toast('success', 'Task deleted.')
+      toast.success('Task deleted.')
       navigate('/tasks', { replace: true })
     },
     onSettled: () => {
@@ -659,20 +636,14 @@ function TaskDetail({ id }: { id: string }) {
     return null
   }
 
-  const overviewCellBase = compactMode
-    ? 'min-w-0 px-3.5 py-2.5 sm:px-4 sm:py-3'
-    : 'min-w-0 px-4 py-3.5 sm:px-5 sm:py-4'
-  const desktopOverviewDivider = compactMode
-    ? "relative md:before:absolute md:before:inset-y-3 md:before:left-0 md:before:w-px md:before:bg-slate-200/75 md:before:content-['']"
-    : "relative md:before:absolute md:before:inset-y-3.5 md:before:left-0 md:before:w-px md:before:bg-slate-200/75 md:before:content-['']"
+  const overviewCellBase = 'min-w-0 px-4 py-3.5 sm:px-5 sm:py-4'
+  const desktopOverviewDivider =
+    "relative md:before:absolute md:before:inset-y-3.5 md:before:left-0 md:before:w-px md:before:bg-slate-200/75 md:before:content-['']"
 
   return (
-    <div
-      data-compact={compactMode}
-      className={`mx-auto w-full max-w-[1280px] ${compactMode ? 'space-y-4' : 'space-y-5'}`}
-    >
+    <div className="mx-auto w-full max-w-[1280px] space-y-5">
       {taskQuery.isPending ? (
-        <TaskDetailSkeleton compactMode={compactMode} />
+        <TaskDetailSkeleton />
       ) : taskQuery.isError && !task ? (
         <>
           <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]">
@@ -755,7 +726,7 @@ function TaskDetail({ id }: { id: string }) {
           )}
 
           {/* Unenclosed Page Header */}
-          <header className={compactMode ? 'space-y-2' : 'space-y-2.5'}>
+          <header className="space-y-2.5">
             <nav
               aria-label="Breadcrumb"
               className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px]"
@@ -814,11 +785,9 @@ function TaskDetail({ id }: { id: string }) {
               <div className="flex min-w-0 flex-1 items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 flex shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-teal-50 text-teal-700 ${
-                    compactMode ? 'h-9 w-9' : 'h-10 w-10'
-                  }`}
+                  className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-teal-50 text-teal-700"
                 >
-                  <ListTodo className={compactMode ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={1.75} />
+                  <ListTodo className="h-5 w-5" strokeWidth={1.75} />
                 </span>
 
                 <h1 className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] pt-0.5 text-xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-[22px]">
@@ -947,11 +916,7 @@ function TaskDetail({ id }: { id: string }) {
                 className={`${overviewCellBase} border-b border-slate-100 min-[360px]:border-r md:border-b-0 md:border-r-0`}
               >
                 <dt className="truncate text-xs font-medium text-slate-500">Status</dt>
-                <dd
-                  className={`flex min-h-8 items-center sm:min-h-7 ${
-                    compactMode ? 'mt-1.5' : 'mt-2'
-                  }`}
-                >
+                <dd className="mt-2 flex min-h-8 items-center sm:min-h-7">
                   {canUpdateStatus ? (
                     <div className="relative inline-flex max-w-full items-center">
                       <label htmlFor={statusSelectId} className="sr-only">
@@ -1001,11 +966,7 @@ function TaskDetail({ id }: { id: string }) {
                 className={`${overviewCellBase} border-b border-slate-100 md:border-b-0 ${desktopOverviewDivider}`}
               >
                 <dt className="truncate text-xs font-medium text-slate-500">Priority</dt>
-                <dd
-                  className={`flex min-h-8 items-center sm:min-h-7 ${
-                    compactMode ? 'mt-1.5' : 'mt-2'
-                  }`}
-                >
+                <dd className="mt-2 flex min-h-8 items-center sm:min-h-7">
                   <PriorityIndicator priority={task.priority} />
                 </dd>
               </div>
@@ -1015,17 +976,13 @@ function TaskDetail({ id }: { id: string }) {
                 className={`${overviewCellBase} border-b border-slate-100 min-[360px]:border-b-0 min-[360px]:border-r md:border-r-0 ${desktopOverviewDivider}`}
               >
                 <dt className="truncate text-xs font-medium text-slate-500">Assignee</dt>
-                <dd
-                  className={`flex min-h-8 min-w-0 items-center sm:min-h-7 ${
-                    compactMode ? 'mt-1.5' : 'mt-2'
-                  }`}
-                >
+                <dd className="mt-2 flex min-h-8 min-w-0 items-center sm:min-h-7">
                   {task.assignee ? (
                     <div className="flex min-w-0 items-center gap-2">
                       <UserAvatar
                         user={task.assignee}
                         accentTeal={Boolean(ownerId && task.assignee._id === ownerId)}
-                        size={compactMode ? 'sm' : 'md'}
+                        size="md"
                       />
                       <span
                         title={`${task.assignee.name} (${task.assignee.email})`}
@@ -1036,7 +993,7 @@ function TaskDetail({ id }: { id: string }) {
                     </div>
                   ) : (
                     <div className="flex min-w-0 items-center gap-2">
-                      <UserAvatar user={null} size={compactMode ? 'sm' : 'md'} />
+                      <UserAvatar user={null} size="md" />
                       <span className="truncate text-sm text-slate-400">Unassigned</span>
                     </div>
                   )}
@@ -1046,11 +1003,7 @@ function TaskDetail({ id }: { id: string }) {
               {/* Due date */}
               <div className={`${overviewCellBase} ${desktopOverviewDivider}`}>
                 <dt className="truncate text-xs font-medium text-slate-500">Due date</dt>
-                <dd
-                  className={`flex min-h-8 min-w-0 items-center sm:min-h-7 ${
-                    compactMode ? 'mt-1.5' : 'mt-2'
-                  }`}
-                >
+                <dd className="mt-2 flex min-h-8 min-w-0 items-center sm:min-h-7">
                   {task.dueDate ? (
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                       <span
@@ -1091,37 +1044,23 @@ function TaskDetail({ id }: { id: string }) {
           </section>
 
           {/* Main Two-Column Content (~67:33) */}
-          <div
-            className={`grid grid-cols-1 items-start lg:grid-cols-[minmax(0,1fr)_276px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] ${
-              compactMode ? 'gap-4' : 'gap-5'
-            }`}
-          >
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_276px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             {/* Left Column: Description & Comments */}
-            <div className={`min-w-0 ${compactMode ? 'space-y-4' : 'space-y-5'}`}>
+            <div className="min-w-0 space-y-5">
               {/* Description Card */}
               <section
                 aria-label="Description"
-                className={`min-w-0 rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
-                  compactMode ? 'p-4 sm:px-5' : 'p-5 sm:px-6'
-                }`}
+                className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-6"
               >
                 <h2 className="text-base font-semibold tracking-tight text-slate-900">
                   Description
                 </h2>
                 {task.description ? (
-                  <p
-                    className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-slate-700 ${
-                      compactMode ? 'mt-2.5' : 'mt-3'
-                    }`}
-                  >
+                  <p className="mt-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-slate-700">
                     {task.description}
                   </p>
                 ) : (
-                  <p
-                    className={`text-sm leading-relaxed text-slate-400 ${
-                      compactMode ? 'mt-2.5' : 'mt-3'
-                    }`}
-                  >
+                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
                     No description provided.
                   </p>
                 )}
@@ -1130,9 +1069,7 @@ function TaskDetail({ id }: { id: string }) {
               {/* Comments Card */}
               <section
                 aria-label="Comments"
-                className={`min-w-0 rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
-                  compactMode ? 'p-4 sm:px-5' : 'p-5 sm:px-6'
-                }`}
+                className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-6"
               >
                 <h2 className="flex items-baseline gap-1.5 text-base font-semibold tracking-tight text-slate-900">
                   <span>Comments</span>
@@ -1143,7 +1080,7 @@ function TaskDetail({ id }: { id: string }) {
                   )}
                 </h2>
 
-                <div className={compactMode ? 'mt-3.5' : 'mt-4'}>
+                <div className="mt-4">
                   {commentsQuery.isPending ? (
                     <div aria-busy="true" className="space-y-3.5 motion-safe:animate-pulse">
                       <p role="status" className="sr-only">
@@ -1151,11 +1088,7 @@ function TaskDetail({ id }: { id: string }) {
                       </p>
                       {Array.from({ length: 2 }, (_, index) => (
                         <div key={index} className="flex items-start gap-3">
-                          <div
-                            className={`shrink-0 rounded-full bg-slate-100 ${
-                              compactMode ? 'h-7 w-7' : 'h-8 w-8'
-                            }`}
-                          />
+                          <div className="h-8 w-8 shrink-0 rounded-full bg-slate-100" />
                           <div className="min-w-0 flex-1 space-y-2">
                             <div className="flex items-center justify-between gap-3">
                               <div className="h-3.5 w-24 rounded bg-slate-100" />
@@ -1228,11 +1161,7 @@ function TaskDetail({ id }: { id: string }) {
                           {comments.map((comment) => (
                             <li
                               key={comment._id}
-                              className={`border-slate-100 ${
-                                compactMode
-                                  ? 'py-3 first:pt-0 last:pb-0'
-                                  : 'py-3.5 first:pt-0 last:pb-0'
-                              }`}
+                              className="border-slate-100 py-3.5 first:pt-0 last:pb-0"
                             >
                               <div className="flex items-start gap-3">
                                 <UserAvatar
@@ -1240,7 +1169,7 @@ function TaskDetail({ id }: { id: string }) {
                                   accentTeal={Boolean(
                                     ownerId && comment.author && comment.author._id === ownerId,
                                   )}
-                                  size={compactMode ? 'md' : 'lg'}
+                                  size="lg"
                                 />
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -1254,11 +1183,7 @@ function TaskDetail({ id }: { id: string }) {
                                       {formatCommentTimestamp(comment.createdAt)}
                                     </time>
                                   </div>
-                                  <p
-                                    className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-slate-700 ${
-                                      compactMode ? 'mt-1' : 'mt-1.5'
-                                    }`}
-                                  >
+                                  <p className="mt-1.5 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-slate-700">
                                     {comment.content}
                                   </p>
                                 </div>
@@ -1276,9 +1201,7 @@ function TaskDetail({ id }: { id: string }) {
                 <form
                   noValidate
                   onSubmit={handleCommentSubmit}
-                  className={`border-t border-slate-100 ${
-                    compactMode ? 'mt-4 space-y-2.5 pt-3.5' : 'mt-5 space-y-3 pt-4'
-                  }`}
+                  className="mt-5 space-y-3 border-t border-slate-100 pt-4"
                 >
                   <div>
                     <label
@@ -1340,19 +1263,17 @@ function TaskDetail({ id }: { id: string }) {
             </div>
 
             {/* Right Column: Task Information & Status History */}
-            <aside className={`min-w-0 ${compactMode ? 'space-y-4' : 'space-y-5'}`}>
+            <aside className="min-w-0 space-y-5">
               {/* Task Information Card */}
               <section
                 aria-label="Task information"
-                className={`min-w-0 rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
-                  compactMode ? 'p-4' : 'p-5'
-                }`}
+                className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
               >
                 <h2 className="text-base font-semibold tracking-tight text-slate-900">
                   Task information
                 </h2>
 
-                <dl className={compactMode ? 'mt-3.5 space-y-3.5' : 'mt-4 space-y-4'}>
+                <dl className="mt-4 space-y-4">
                   <div>
                     <dt className="text-xs font-medium text-slate-500">Project</dt>
                     <dd className="mt-1.5">
@@ -1377,14 +1298,14 @@ function TaskDetail({ id }: { id: string }) {
                     </dd>
                   </div>
 
-                  <div className={`border-t border-slate-100 ${compactMode ? 'pt-3.5' : 'pt-4'}`}>
+                  <div className="border-t border-slate-100 pt-4">
                     <dt className="text-xs font-medium text-slate-500">Created by</dt>
-                    <dd className={compactMode ? 'mt-2' : 'mt-2.5'}>
+                    <dd className="mt-2.5">
                       <div className="flex items-center gap-3">
                         <UserAvatar
                           user={task.createdBy}
                           accentTeal={Boolean(ownerId && task.createdBy._id === ownerId)}
-                          size={compactMode ? 'lg' : 'xl'}
+                          size="xl"
                         />
                         <div className="min-w-0 flex-1">
                           <p
@@ -1404,15 +1325,15 @@ function TaskDetail({ id }: { id: string }) {
                     </dd>
                   </div>
 
-                  <div className={`border-t border-slate-100 ${compactMode ? 'pt-3.5' : 'pt-4'}`}>
+                  <div className="border-t border-slate-100 pt-4">
                     <dt className="text-xs font-medium text-slate-500">Assignee</dt>
-                    <dd className={compactMode ? 'mt-2' : 'mt-2.5'}>
+                    <dd className="mt-2.5">
                       {task.assignee ? (
                         <div className="flex items-center gap-3">
                           <UserAvatar
                             user={task.assignee}
                             accentTeal={Boolean(ownerId && task.assignee._id === ownerId)}
-                            size={compactMode ? 'lg' : 'xl'}
+                            size="xl"
                           />
                           <div className="min-w-0 flex-1">
                             <p
@@ -1431,7 +1352,7 @@ function TaskDetail({ id }: { id: string }) {
                         </div>
                       ) : (
                         <div className="flex items-center gap-3">
-                          <UserAvatar user={null} size={compactMode ? 'lg' : 'xl'} />
+                          <UserAvatar user={null} size="xl" />
                           <span className="text-sm text-slate-400">Unassigned</span>
                         </div>
                       )}
@@ -1443,9 +1364,7 @@ function TaskDetail({ id }: { id: string }) {
               {/* Status History Card */}
               <section
                 aria-label="Status history"
-                className={`min-w-0 rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
-                  compactMode ? 'p-4' : 'p-5'
-                }`}
+                className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-semibold tracking-tight text-slate-900">
@@ -1458,7 +1377,7 @@ function TaskDetail({ id }: { id: string }) {
                   )}
                 </div>
 
-                <div className={compactMode ? 'mt-3.5' : 'mt-4'}>
+                <div className="mt-4">
                   {historyQuery.isPending ? (
                     <div aria-busy="true" className="space-y-3 motion-safe:animate-pulse">
                       <p role="status" className="sr-only">
@@ -1542,9 +1461,7 @@ function TaskDetail({ id }: { id: string }) {
                             return (
                               <li
                                 key={entry._id}
-                                className={`relative pl-5 ${
-                                  isLast ? 'pb-0' : compactMode ? 'pb-3.5' : 'pb-4'
-                                }`}
+                                className={`relative pl-5 ${isLast ? 'pb-0' : 'pb-4'}`}
                               >
                                 <span
                                   aria-hidden="true"

@@ -21,6 +21,7 @@ export function ProtectedRoute() {
   if (status === 'unavailable') {
     const handleClearSession = () => {
       localStorage.removeItem(TOKEN_KEY)
+      void queryClient.cancelQueries()
       queryClient.clear()
       dispatch(setAnonymous())
     }
