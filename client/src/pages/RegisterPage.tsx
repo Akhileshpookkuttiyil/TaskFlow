@@ -1,15 +1,9 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { AlertCircle, Loader2, Lock, Mail, User as UserIcon } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Link } from 'react-router'
 import { AuthFormField } from '../components/auth/AuthFormField'
-import {
-  AlertCircleIcon,
-  LockIcon,
-  MailIcon,
-  SpinnerIcon,
-  UserIcon,
-} from '../components/auth/AuthIcons'
 import { api, apiError, apiFieldErrors, TOKEN_KEY, type ApiSuccessResponse } from '../lib/api'
 import { queryClient } from '../lib/queryClient'
 import { setAuthenticated, type User } from '../store/authSlice'
@@ -131,11 +125,11 @@ export function RegisterPage() {
   return (
     <div>
       <div>
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.028em] text-[#141923] sm:text-[1.875rem]">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-[1.625rem]">
           Create your account
         </h1>
-        <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#526071]">
-          Start organizing your work with TaskFlow.
+        <p className="mt-1.5 text-sm text-slate-500">
+          Start managing projects and tasks in TaskFlow.
         </p>
       </div>
 
@@ -152,7 +146,7 @@ export function RegisterPage() {
           value={name}
           error={nameError}
           inputRef={nameInputRef}
-          icon={<UserIcon className="h-[17px] w-[17px]" />}
+          icon={<UserIcon strokeWidth={1.75} className="h-4 w-4" />}
           onChange={(value) => {
             setName(value)
             clearFieldError('name')
@@ -171,7 +165,7 @@ export function RegisterPage() {
           value={email}
           error={emailError}
           inputRef={emailInputRef}
-          icon={<MailIcon className="h-[17px] w-[17px]" />}
+          icon={<Mail strokeWidth={1.75} className="h-4 w-4" />}
           onChange={(value) => {
             setEmail(value)
             clearFieldError('email')
@@ -190,7 +184,7 @@ export function RegisterPage() {
           value={password}
           error={passwordError}
           inputRef={passwordInputRef}
-          icon={<LockIcon className="h-[17px] w-[17px]" />}
+          icon={<Lock strokeWidth={1.75} className="h-4 w-4" />}
           onChange={(value) => {
             setPassword(value)
             clearFieldError('password')
@@ -200,9 +194,13 @@ export function RegisterPage() {
         {registerMutation.isError && !hasMappedServerError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-[8px] border border-[#F3C6C6] bg-[#FEF3F2] px-3.5 py-2.5 text-[13.5px] leading-snug text-[#991B1B]"
+            className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50/75 px-3.5 py-2.5 text-sm leading-snug text-red-800"
           >
-            <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#B42318]" />
+            <AlertCircle
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+            />
             <span className="min-w-0 break-words">{apiError(registerMutation.error)}</span>
           </div>
         )}
@@ -212,19 +210,21 @@ export function RegisterPage() {
             type="submit"
             disabled={registerMutation.isPending}
             aria-busy={registerMutation.isPending}
-            className="inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#4A6B82] px-4 text-[14.5px] font-medium text-white shadow-[0_1px_2px_rgba(20,33,48,0.1)] transition-colors duration-150 hover:bg-[#3E5C71] active:bg-[#354F61] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82] disabled:cursor-not-allowed disabled:opacity-65 disabled:hover:bg-[#4A6B82]"
+            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-teal-800 px-4 text-sm font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors duration-150 hover:bg-teal-900 active:bg-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-teal-800"
           >
-            {registerMutation.isPending && <SpinnerIcon className="h-4 w-4" />}
+            {registerMutation.isPending && (
+              <Loader2 aria-hidden="true" strokeWidth={2} className="h-4 w-4 animate-spin" />
+            )}
             <span>{registerMutation.isPending ? 'Creating account…' : 'Create account'}</span>
           </button>
         </div>
       </form>
 
-      <p className="mt-5 text-center text-[14px] text-[#526071]">
+      <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-600">
         Already have an account?{' '}
         <Link
           to="/login"
-          className="cursor-pointer font-semibold text-[#4A6B82] transition-colors duration-150 hover:text-[#354F61] focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
+          className="cursor-pointer font-medium text-teal-700 transition-colors duration-150 hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
         >
           Log in
         </Link>

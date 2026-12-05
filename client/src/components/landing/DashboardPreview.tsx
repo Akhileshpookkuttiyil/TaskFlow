@@ -1,349 +1,354 @@
-import type { ReactNode } from 'react'
 import {
-  CalendarIcon,
-  ChartBarIcon,
-  CheckCircleIcon,
-  FolderIcon,
-  LayoutGridIcon,
-  TaskFlowMark,
-  UserCircleIcon,
-  UsersIcon,
-} from './LandingIcons'
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  CircleDot,
+  Clock,
+  Flag,
+  Folder,
+  LayoutDashboard,
+  ListChecks,
+  ListTodo,
+  Paperclip,
+  Plus,
+  Search,
+  User,
+  type LucideIcon,
+} from 'lucide-react'
+import { TaskFlowMark } from './LandingIcons'
 
 interface PreviewMetric {
   label: string
   value: number
-  icon: ReactNode
-}
-
-interface PreviewProject {
-  name: string
-  progress: number
-}
-
-interface PreviewStatusMetric {
-  label: string
-  count: number
-  heightPercent: number
-  barClass: string
-  dotClass: string
+  icon: LucideIcon
+  highlightOverdue?: boolean
 }
 
 interface PreviewTask {
   title: string
   project: string
+  attachments: number
   priority: 'High' | 'Medium' | 'Low'
-  dueDate: string
+  priorityBadgeClass: string
+  priorityIconClass: string
   status: 'Pending' | 'In progress' | 'Completed'
-  statusClass: string
+  statusBadgeClass: string
+  statusIconClass: string
+  statusIcon: LucideIcon
+  dueDate: string
+  overdue?: boolean
 }
 
 const PREVIEW_METRICS: PreviewMetric[] = [
-  { label: 'Active projects', value: 4, icon: <FolderIcon className="h-4 w-4 text-[#3B4A5A]" /> },
-  { label: 'Total tasks', value: 18, icon: <CheckCircleIcon className="h-4 w-4 text-[#3B4A5A]" /> },
-  { label: 'Assigned to me', value: 7, icon: <UsersIcon className="h-4 w-4 text-[#3B4A5A]" /> },
+  { label: 'Projects', value: 4, icon: Folder },
+  { label: 'In progress', value: 6, icon: CircleDot },
+  { label: 'Completed', value: 8, icon: CheckCircle2 },
+  { label: 'Overdue', value: 1, icon: AlertCircle, highlightOverdue: true },
 ]
 
-const PREVIEW_PROJECTS: PreviewProject[] = [
-  { name: 'Website redesign', progress: 80 },
-  { name: 'Product launch', progress: 62 },
-  { name: 'Mobile onboarding', progress: 44 },
-]
-
-const PREVIEW_STATUS_METRICS: PreviewStatusMetric[] = [
-  {
-    label: 'Pending',
-    count: 4,
-    heightPercent: 48,
-    barClass: 'bg-[#AEC2D2]',
-    dotClass: 'bg-[#94A9BC]',
-  },
-  {
-    label: 'In progress',
-    count: 6,
-    heightPercent: 72,
-    barClass: 'bg-[#7395B0]',
-    dotClass: 'bg-[#6488A5]',
-  },
-  {
-    label: 'Completed',
-    count: 8,
-    heightPercent: 96,
-    barClass: 'bg-[#4A6B82]',
-    dotClass: 'bg-[#4A6B82]',
-  },
-]
+const PREVIEW_TABS = ['All tasks', 'Pending', 'In progress', 'Completed'] as const
 
 const PREVIEW_TASKS: PreviewTask[] = [
   {
-    title: 'Finalize landing copy',
+    title: 'Finalize Q2 release checklist',
     project: 'Website redesign',
+    attachments: 2,
     priority: 'High',
-    dueDate: 'May 14',
+    priorityBadgeClass: 'border-rose-200/80 bg-rose-50/75 text-rose-700',
+    priorityIconClass: 'text-rose-500',
     status: 'In progress',
-    statusClass: 'bg-[#E9F0F6] text-[#3B5970]',
+    statusBadgeClass: 'border-sky-200/80 bg-sky-50/75 text-sky-700',
+    statusIconClass: 'text-sky-600',
+    statusIcon: CircleDot,
+    dueDate: 'May 14',
   },
   {
-    title: 'Invite QA members',
-    project: 'Product launch',
-    priority: 'Medium',
-    dueDate: 'May 10',
-    status: 'Completed',
-    statusClass: 'bg-[#EAF3EE] text-[#2F634D]',
-  },
-  {
-    title: 'Review API responses',
+    title: 'Upload onboarding specification',
     project: 'Mobile onboarding',
-    priority: 'Low',
-    dueDate: 'May 18',
+    attachments: 1,
+    priority: 'Medium',
+    priorityBadgeClass: 'border-amber-200/80 bg-amber-50/75 text-amber-700',
+    priorityIconClass: 'text-amber-500',
     status: 'Pending',
-    statusClass: 'bg-[#EEF2F6] text-[#475569]',
+    statusBadgeClass: 'border-slate-200/90 bg-slate-50 text-slate-600',
+    statusIconClass: 'text-slate-400',
+    statusIcon: Clock,
+    dueDate: 'May 18',
+  },
+  {
+    title: 'Confirm QA member permissions',
+    project: 'Product launch',
+    attachments: 3,
+    priority: 'Low',
+    priorityBadgeClass: 'border-slate-200/80 bg-slate-50 text-slate-600',
+    priorityIconClass: 'text-slate-400',
+    status: 'Completed',
+    statusBadgeClass: 'border-emerald-200/80 bg-emerald-50/75 text-emerald-700',
+    statusIconClass: 'text-emerald-600',
+    statusIcon: CheckCircle2,
+    dueDate: 'May 10',
   },
 ]
 
 export function DashboardPreview() {
   return (
     <div
-      className="relative mx-auto w-full max-w-[740px] select-none py-1 sm:py-1.5"
-      aria-label="TaskFlow workspace dashboard preview"
+      className="mx-auto w-full max-w-[700px] select-none"
+      aria-label="TaskFlow workspace preview showing projects, status tabs, date-range filtering, and task attachments"
       role="img"
     >
-      {/* Delicate geometric circle arc behind top-right */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 360 360"
-        fill="none"
-        className="pointer-events-none absolute -top-10 -right-10 hidden h-[260px] w-[260px] sm:block xl:-top-12 xl:-right-12 xl:h-[300px] xl:w-[300px]"
-      >
-        <circle
-          cx="180"
-          cy="180"
-          r="174"
-          stroke="#95A5B6"
-          strokeOpacity="0.45"
-          strokeWidth="1.1"
-        />
-      </svg>
-
-      {/* Overlapping tilted steel-blue backing plate */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-3 inset-y-0.5 rotate-[2deg] rounded-[20px] bg-[#BAC9D7] shadow-[0_12px_28px_-14px_rgba(30,48,68,0.2)] sm:inset-x-3.5 sm:inset-y-0 sm:rotate-[4.5deg]"
-      />
-
-      {/* Elevated application frame */}
-      <div className="relative overflow-hidden rounded-[18px] border border-white/95 bg-[#F6F8FA] p-2 shadow-[0_22px_50px_-16px_rgba(20,33,48,0.17),0_4px_16px_-6px_rgba(20,33,48,0.06)] ring-1 ring-[#DCE4ED] sm:p-2.5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-2.5">
-          {/* Dark sidebar (compact bar on mobile, proportional sidebar on sm+) */}
-          <div className="flex shrink-0 flex-row items-center justify-between rounded-[12px] bg-[#212A32] px-3 py-2 text-white sm:w-[128px] sm:flex-col sm:items-stretch sm:justify-between sm:p-2.5 xl:w-[146px] xl:p-3">
-            <div className="flex items-center gap-2.5 sm:block">
-              <div className="flex items-center gap-2 px-0.5">
-                <TaskFlowMark inverted className="h-3.5 w-4" />
-                <span className="text-[12.5px] font-semibold tracking-tight text-white xl:text-[13.5px]">
-                  TaskFlow
-                </span>
-              </div>
-
-              <div className="hidden sm:mt-4 sm:block sm:space-y-0.5">
-                <div className="flex items-center gap-2 rounded-lg bg-[#384B5C] px-2.5 py-1.5 text-[11px] font-medium text-white xl:text-[12px]">
-                  <LayoutGridIcon className="h-3.5 w-3.5 text-white" />
-                  <span>Dashboard</span>
-                </div>
-
-                <div className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#B8C5D1] xl:text-[12px]">
-                  <FolderIcon className="h-3.5 w-3.5 text-[#B8C5D1]" />
-                  <span>Projects</span>
-                </div>
-
-                <div className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#B8C5D1] xl:text-[12px]">
-                  <CheckCircleIcon className="h-3.5 w-3.5 text-[#B8C5D1]" />
-                  <span>Tasks</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile compact nav labels */}
-            <div className="flex items-center gap-1 text-[10.5px] font-medium sm:hidden">
-              <span className="rounded-md bg-[#384B5C] px-2 py-0.5 text-white">Dashboard</span>
-              <span className="px-1.5 py-0.5 text-[#B8C5D1]">Projects</span>
-              <span className="px-1.5 py-0.5 text-[#B8C5D1]">Tasks</span>
-            </div>
-
-            {/* Bottom Profile anchor */}
-            <div className="hidden items-center gap-2 border-t border-white/10 px-2.5 pt-2 text-[11px] font-medium text-[#A9B8C6] sm:flex xl:text-[12px]">
-              <UserCircleIcon className="h-3.5 w-3.5 text-[#A9B8C6]" />
-              <span>Profile</span>
-            </div>
-          </div>
-
-          {/* Main preview canvas */}
-          <div className="min-w-0 flex-1 space-y-2 px-0.5 py-0.5 sm:px-1">
-            {/* Preview header */}
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[15px] font-bold leading-tight tracking-[-0.02em] text-[#151C24] xl:text-[17.5px]">
-                  Dashboard
-                </p>
-                <p className="mt-0.5 text-[10.5px] text-[#64748B] xl:text-[11.5px]">
-                  Track active projects, assigned tasks, and team progress.
-                </p>
-              </div>
-              <span className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[10.5px] font-medium text-[#475569] sm:inline-flex">
-                <CalendarIcon className="h-3 w-3 text-[#4A6B82]" />
-                Workspace
+      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-[#F8F9FB] shadow-[0_14px_38px_-14px_rgba(15,23,42,0.12),0_2px_8px_-2px_rgba(15,23,42,0.05)]">
+        <div className="flex flex-col sm:flex-row">
+          {/* Light workspace sidebar matching AppLayout */}
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 py-2.5 sm:w-[136px] sm:flex-col sm:items-stretch sm:border-r sm:border-b-0 sm:p-0 xl:w-[148px]">
+            <div className="flex items-center gap-2 sm:h-11 sm:border-b sm:border-slate-200/90 sm:px-3">
+              <TaskFlowMark className="h-[14px] w-[17px]" />
+              <span className="text-[13px] font-semibold tracking-[-0.02em] text-slate-900">
+                TaskFlow
               </span>
             </div>
 
-            {/* Summary metric cards */}
-            <div className="grid grid-cols-3 gap-2">
-              {PREVIEW_METRICS.map((metric) => (
-                <div
-                  key={metric.label}
-                  className="rounded-xl border border-[#E4E9F0] bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:p-2.5"
-                >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#F1F5F9]">
-                    {metric.icon}
-                  </div>
-                  <p className="mt-1.5 text-[17px] font-bold leading-none tabular-nums text-[#151C24] xl:text-[20px]">
-                    {metric.value}
-                  </p>
-                  <p className="mt-1 truncate text-[10px] font-medium text-[#64748B] xl:text-[11px]">
-                    {metric.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {/* Middle row: My Projects + Task status */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-              {/* My Projects */}
-              <div className="rounded-xl border border-[#E4E9F0] bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:col-span-7 xl:p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11.5px] font-semibold text-[#161D26] xl:text-[12.5px]">
-                    My Projects
-                  </p>
-                  <span className="text-[10px] font-medium text-[#4A6B82] xl:text-[11px]">
-                    4 active
-                  </span>
-                </div>
-
-                <div className="mt-2 space-y-2 xl:mt-2.5 xl:space-y-2.5">
-                  {PREVIEW_PROJECTS.map((project) => (
-                    <div key={project.name} className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <FolderIcon className="h-3.5 w-3.5 text-[#64748B]" />
-                          <span className="truncate text-[11px] font-medium text-[#1E293B] xl:text-[12px]">
-                            {project.name}
-                          </span>
-                        </div>
-                        <span className="shrink-0 text-[10px] font-semibold tabular-nums text-[#475569] xl:text-[11px]">
-                          {project.progress}%
-                        </span>
-                      </div>
-                      <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#E8EEF4]">
-                        <div
-                          className="h-full rounded-full bg-[#5E829D]"
-                          style={{ width: `${project.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            {/* Desktop vertical nav */}
+            <div className="hidden flex-1 space-y-0.5 px-2 py-2.5 sm:block">
+              <div className="flex h-7 items-center gap-2 rounded-md px-2 text-[11px] font-medium text-slate-600">
+                <LayoutDashboard
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                />
+                <span>Dashboard</span>
               </div>
-
-              {/* Task status indicators (Pending, In progress, Completed) */}
-              <div className="flex flex-col justify-between rounded-xl border border-[#E4E9F0] bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:col-span-5 xl:p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#161D26] xl:text-[12.5px]">
-                    <ChartBarIcon className="h-3.5 w-3.5 text-[#4A6B82]" />
-                    <span>Task status</span>
-                  </span>
-                  <span className="text-[10px] font-medium tabular-nums text-[#64748B] xl:text-[11px]">
-                    18 total
-                  </span>
-                </div>
-
-                {/* Vertical rounded steel-blue progress bars */}
-                <div className="mt-1.5 flex h-[48px] items-end justify-between gap-2.5 border-b border-[#EDF1F5] px-1.5 pt-1 xl:h-[54px]">
-                  {PREVIEW_STATUS_METRICS.map((item) => (
-                    <div key={item.label} className="flex h-full flex-1 items-end">
-                      <div
-                        className={`w-full rounded-t-[5px] ${item.barClass}`}
-                        style={{ height: `${item.heightPercent}%` }}
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                {/* Clear Pending / In progress / Completed breakdown */}
-                <div className="mt-1.5 space-y-0.5">
-                  {PREVIEW_STATUS_METRICS.map((item) => (
-                    <div
-                      key={item.label}
-                      className="flex items-center justify-between gap-2 text-[10px] xl:text-[11px]"
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5 font-medium text-[#526071]">
-                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dotClass}`} />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      <span className="shrink-0 font-semibold tabular-nums text-[#1E293B]">
-                        {item.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <div className="flex h-7 items-center gap-2 rounded-md px-2 text-[11px] font-medium text-slate-600">
+                <Folder
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                />
+                <span>Projects</span>
+              </div>
+              <div className="flex h-7 items-center gap-2 rounded-md bg-teal-50 px-2 text-[11px] font-medium text-teal-800">
+                <ListTodo
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="h-3.5 w-3.5 shrink-0 text-teal-700"
+                />
+                <span>Tasks</span>
               </div>
             </div>
 
-            {/* Bottom row: Recent Tasks */}
-            <div className="space-y-1.5">
+            {/* Mobile compact nav */}
+            <div className="flex items-center gap-1 text-[10.5px] font-medium sm:hidden">
+              <span className="rounded-md px-2 py-0.5 text-slate-500">Dashboard</span>
+              <span className="rounded-md px-2 py-0.5 text-slate-500">Projects</span>
+              <span className="rounded-md bg-teal-50 px-2 py-0.5 text-teal-800">Tasks</span>
+            </div>
+
+            {/* Desktop footer anchor */}
+            <div className="hidden border-t border-slate-200/80 p-2 sm:block">
+              <div className="flex h-7 items-center gap-2 rounded-md px-2 text-[11px] font-medium text-slate-600">
+                <User
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                />
+                <span>Profile</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Main preview column */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* Top workspace bar matching AppLayout */}
+            <div className="flex h-11 items-center justify-between gap-2 border-b border-slate-200/90 bg-white px-3.5">
+              <span className="text-[11.5px] font-medium text-slate-600">Workspace</span>
+              <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-2 py-1">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teal-50 text-[9.5px] font-semibold tracking-tight text-teal-700 ring-1 ring-teal-200/70">
+                  AR
+                </span>
+                <span className="text-[11px] font-medium text-slate-800">Alex Rivera</span>
+              </div>
+            </div>
+
+            {/* Main canvas */}
+            <div className="space-y-3 p-3 sm:p-3.5">
+              {/* Header row matching ListingPageHeader */}
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11.5px] font-semibold text-[#161D26] xl:text-[12.5px]">
-                  Recent Tasks
-                </p>
-                <span className="text-[10px] font-medium text-[#64748B] xl:text-[11px]">
-                  Latest updates
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-teal-100 bg-teal-50 text-teal-700">
+                    <ListTodo aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold leading-tight tracking-tight text-slate-900">
+                      Tasks
+                    </p>
+                    <p className="truncate text-[10px] text-slate-500">
+                      Manage and track tasks across your projects.
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-teal-800 px-2.5 py-1 text-[10.5px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
+                  <Plus aria-hidden="true" strokeWidth={2} className="h-3 w-3" />
+                  <span>New task</span>
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {PREVIEW_TASKS.map((task) => (
-                  <div
-                    key={task.title}
-                    className="flex flex-col justify-between rounded-xl border border-[#E4E9F0] bg-white p-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:p-2.5"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#F1F5F9] text-[#475569]">
-                          <CheckCircleIcon className="h-3.5 w-3.5" />
+              {/* Compact summary strip matching DashboardPage */}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {PREVIEW_METRICS.map((metric) => {
+                  const Icon = metric.icon
+                  return (
+                    <div
+                      key={metric.label}
+                      className={`min-w-0 rounded-lg border bg-white px-2.5 py-2 ${
+                        metric.highlightOverdue ? 'border-red-200' : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={`truncate text-[10px] font-medium ${
+                            metric.highlightOverdue ? 'text-red-700' : 'text-slate-500'
+                          }`}
+                        >
+                          {metric.label}
                         </span>
-                        <span className="text-[9.5px] font-medium text-[#64748B] xl:text-[10px]">
-                          {task.priority}
-                        </span>
+                        <Icon
+                          aria-hidden="true"
+                          strokeWidth={1.75}
+                          className={`h-3 w-3 shrink-0 ${
+                            metric.highlightOverdue ? 'text-red-500' : 'text-slate-400'
+                          }`}
+                        />
                       </div>
-
-                      <p className="mt-1.5 truncate text-[11px] font-semibold text-[#161D26] xl:text-[11.5px]">
-                        {task.title}
-                      </p>
-                      <p className="mt-0.5 truncate text-[9.5px] text-[#64748B] xl:text-[10.5px]">
-                        {task.project}
-                      </p>
-                    </div>
-
-                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 pt-0.5">
-                      <span className="inline-flex items-center gap-1 text-[9.5px] text-[#64748B] xl:text-[10px]">
-                        <CalendarIcon className="h-2.5 w-2.5 text-[#7B8B9C]" />
-                        <span>{task.dueDate}</span>
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9.5px] font-semibold xl:text-[10px] ${task.statusClass}`}
+                      <p
+                        className={`mt-1 text-base font-semibold leading-none tracking-tight tabular-nums ${
+                          metric.highlightOverdue ? 'text-red-700' : 'text-slate-900'
+                        }`}
                       >
-                        {task.status}
-                      </span>
+                        {metric.value}
+                      </p>
                     </div>
+                  )
+                })}
+              </div>
+
+              {/* Listing surface matching TasksPage */}
+              <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                {/* Status tabs */}
+                <div className="flex items-center gap-3.5 overflow-x-auto border-b border-slate-200/80 px-3 text-[10.5px] font-medium">
+                  {PREVIEW_TABS.map((tab, index) => (
+                    <span
+                      key={tab}
+                      className={`relative shrink-0 whitespace-nowrap py-2 ${
+                        index === 0
+                          ? 'text-teal-800 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-teal-700 after:content-[""]'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {tab}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Filter toolbar showing search + due-date range pill + count badge */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 px-3 py-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className="inline-flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-[10px] text-slate-400 sm:max-w-[148px]">
+                      <Search
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="h-3 w-3 shrink-0 text-slate-400"
+                      />
+                      <span className="truncate">Search by title...</span>
+                    </span>
+                    <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-teal-200 bg-teal-50/80 px-2 text-[10px] font-medium tabular-nums text-teal-800">
+                      <Calendar
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="h-3 w-3 shrink-0 text-teal-700"
+                      />
+                      <span>May 10 – May 24</span>
+                    </span>
                   </div>
-                ))}
+                  <span className="inline-flex shrink-0 items-center rounded-md border border-teal-100 bg-teal-50/80 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-teal-800">
+                    3 tasks
+                  </span>
+                </div>
+
+                {/* Task rows */}
+                <div className="divide-y divide-slate-100">
+                  {PREVIEW_TASKS.map((task) => {
+                    const StatusIcon = task.statusIcon
+                    return (
+                      <div
+                        key={task.title}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-teal-200/75 bg-teal-50 text-teal-700">
+                            <ListChecks aria-hidden="true" strokeWidth={1.75} className="h-3 w-3" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[11.5px] font-medium leading-snug text-slate-900">
+                              {task.title}
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-slate-500">
+                              <span className="inline-flex items-center gap-1">
+                                <Folder
+                                  aria-hidden="true"
+                                  strokeWidth={1.75}
+                                  className="h-2.5 w-2.5 shrink-0 text-slate-400"
+                                />
+                                <span className="truncate">{task.project}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 tabular-nums text-slate-500">
+                                <Paperclip
+                                  aria-hidden="true"
+                                  strokeWidth={1.75}
+                                  className="h-2.5 w-2.5 shrink-0 text-slate-400"
+                                />
+                                <span>
+                                  {task.attachments}{' '}
+                                  {task.attachments === 1 ? 'file' : 'files'}
+                                </span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span
+                            className={`hidden items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none sm:inline-flex ${task.priorityBadgeClass}`}
+                          >
+                            <Flag
+                              aria-hidden="true"
+                              strokeWidth={1.75}
+                              className={`h-2.5 w-2.5 shrink-0 ${task.priorityIconClass}`}
+                            />
+                            <span>{task.priority}</span>
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none ${task.statusBadgeClass}`}
+                          >
+                            <StatusIcon
+                              aria-hidden="true"
+                              strokeWidth={1.75}
+                              className={`h-2.5 w-2.5 shrink-0 ${task.statusIconClass}`}
+                            />
+                            <span>{task.status}</span>
+                          </span>
+                          <span className="hidden items-center gap-1 text-[10px] tabular-nums text-slate-500 md:inline-flex">
+                            <Calendar
+                              aria-hidden="true"
+                              strokeWidth={1.75}
+                              className="h-2.5 w-2.5 shrink-0 text-slate-400"
+                            />
+                            <span>{task.dueDate}</span>
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           </div>

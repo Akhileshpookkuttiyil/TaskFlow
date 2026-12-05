@@ -1,31 +1,35 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  CalendarRange,
+  Check,
+  CheckCircle2,
+  Folder,
+  ListTodo,
+  Menu,
+  MessageSquare,
+  Paperclip,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { Link } from 'react-router'
 import { DashboardPreview } from '../components/landing/DashboardPreview'
-import {
-  ArrowRightIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  CloseIcon,
-  FolderIcon,
-  MenuIcon,
-  TaskFlowMark,
-  UsersIcon,
-} from '../components/landing/LandingIcons'
+import { TaskFlowMark } from '../components/landing/LandingIcons'
 
 interface FeatureItem {
   title: string
   description: string
-  icon: ReactNode
+  icon: LucideIcon
 }
 
 interface StepItem {
   number: string
   title: string
   description: string
-  icon: ReactNode
+  icon: LucideIcon
 }
 
-const CONTAINER_CLASS = 'mx-auto w-full max-w-[1440px] px-[max(16px,2.25vw)]'
+const CONTAINER_CLASS = 'mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8'
 
 const NAV_LINKS = [
   { href: '#home', label: 'Home' },
@@ -34,29 +38,47 @@ const NAV_LINKS = [
 ] as const
 
 const HERO_HIGHLIGHTS = [
-  'Plan and organize',
-  'Track progress',
-  'Work as a team',
+  'Projects & team roles',
+  'Status tabs & due-date ranges',
+  'Comments & file attachments',
 ] as const
 
 const CORE_FEATURES: FeatureItem[] = [
   {
-    title: 'Projects',
+    title: 'Projects & team access',
     description:
-      'Keep work organized with clear projects, team members, and goals.',
-    icon: <FolderIcon className="h-5 w-5" />,
+      'Organize work into Active, On hold, and Completed projects, invite members by email, and keep owner and member access clear.',
+    icon: Folder,
   },
   {
-    title: 'Tasks',
+    title: 'Task tracking & priorities',
     description:
-      'Turn plans into action with assignments, priorities, due dates, and status tracking.',
-    icon: <CheckCircleIcon className="h-5 w-5" />,
+      'Assign tasks to project members, set Low, Medium, or High priority, and spot upcoming or overdue deadlines at a glance.',
+    icon: ListTodo,
   },
   {
-    title: 'Team collaboration',
+    title: 'Status tabs',
     description:
-      'Keep everyone aligned through shared projects, task discussions, and activity history.',
-    icon: <UsersIcon className="h-5 w-5" />,
+      'Switch between All, Pending, In progress, and Completed views across both your project and task lists without losing context.',
+    icon: CheckCircle2,
+  },
+  {
+    title: 'Date-range & smart filtering',
+    description:
+      'Filter tasks by custom From–To due-date ranges, project, priority, search term, or a one-click Assigned to me toggle.',
+    icon: CalendarRange,
+  },
+  {
+    title: 'Task file attachments',
+    description:
+      'Upload, download, and manage PDFs, images, spreadsheets, and documents directly inside each task detail view.',
+    icon: Paperclip,
+  },
+  {
+    title: 'Comments & activity history',
+    description:
+      'Coordinate updates in task comment threads and review status changes from the task timeline and workspace dashboard.',
+    icon: MessageSquare,
   },
 ]
 
@@ -65,32 +87,32 @@ const WORKFLOW_STEPS: StepItem[] = [
     number: '01',
     title: 'Create a project',
     description:
-      'Set up a project, define its status, and invite your team members.',
-    icon: <FolderIcon className="h-4 w-4 text-[#4A6B82]" />,
+      'Set your project title, description, and status, then add collaborators by email so your team works from one place.',
+    icon: Folder,
   },
   {
     number: '02',
-    title: 'Organize and assign tasks',
+    title: 'Organize & filter tasks',
     description:
-      'Break work into tasks with clear assignees, priorities, and due dates.',
-    icon: <CheckCircleIcon className="h-4 w-4 text-[#4A6B82]" />,
+      'Add tasks with assignees, priorities, and deadlines, then narrow your list with status tabs and due-date range filters.',
+    icon: ListTodo,
   },
   {
     number: '03',
-    title: 'Collaborate and track progress',
+    title: 'Attach files & track progress',
     description:
-      'Update statuses, discuss details in comments, and monitor activity history.',
-    icon: <UsersIcon className="h-4 w-4 text-[#4A6B82]" />,
+      'Attach supporting files directly to tasks, discuss details in comments, and monitor deadlines and activity on your dashboard.',
+    icon: Paperclip,
   },
 ]
 
 function TaskFlowBrand({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <TaskFlowMark className={compact ? 'h-[18px] w-[22px]' : 'h-[20px] w-[24px]'} />
+    <span className="inline-flex items-center gap-2">
+      <TaskFlowMark className={compact ? 'h-[17px] w-[21px]' : 'h-[18px] w-[22px]'} />
       <span
-        className={`font-bold tracking-[-0.025em] text-[#141923] ${
-          compact ? 'text-[17px]' : 'text-[20px]'
+        className={`font-semibold tracking-[-0.02em] text-slate-900 ${
+          compact ? 'text-[15.5px]' : 'text-[17px]'
         }`}
       >
         TaskFlow
@@ -148,45 +170,28 @@ export function LandingPage() {
   }, [mobileNavOpen])
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[#F8F9FB] text-[#141923]">
-      {/* Subtle lower-left geometric arc matching reference */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 420 420"
-        fill="none"
-        className="pointer-events-none absolute top-[300px] -left-[220px] hidden h-[400px] w-[400px] lg:block"
-      >
-        <circle
-          cx="210"
-          cy="210"
-          r="204"
-          stroke="#CBD5E1"
-          strokeOpacity="0.65"
-          strokeWidth="1.1"
-        />
-      </svg>
-
-      {/* Navigation Header */}
-      <header ref={headerRef} className="sticky top-0 z-30 border-b border-[#E8EDF3] bg-[#F8F9FB]">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#F8F9FB] text-slate-900">
+      {/* Sticky Navigation Header matching dashboard top bar */}
+      <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200/90 bg-white">
         <div
-          className={`${CONTAINER_CLASS} flex h-[68px] items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]`}
+          className={`${CONTAINER_CLASS} flex h-[64px] items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]`}
         >
           <a
             href="#home"
-            className="justify-self-start rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4A6B82]"
+            className="inline-flex cursor-pointer items-center justify-self-start rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
             <TaskFlowBrand />
           </a>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center justify-self-center gap-6 md:flex lg:gap-9"
+            className="hidden items-center justify-self-center gap-7 md:flex lg:gap-9"
           >
             {NAV_LINKS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className="rounded-md py-1 text-[14.5px] font-medium text-[#2E3846] transition-colors hover:text-[#4A6B82] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4A6B82]"
+                className="cursor-pointer rounded-md py-1 text-sm font-medium text-slate-600 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
               >
                 {item.label}
               </a>
@@ -196,13 +201,13 @@ export function LandingPage() {
           <div className="hidden items-center justify-self-end gap-2.5 md:flex">
             <Link
               to="/login"
-              className="rounded-[9px] border border-[#8A97A6]/80 bg-white/85 px-4 py-2 text-[14px] font-medium text-[#18202A] transition-colors hover:border-[#4A6B82] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
+              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300/90 bg-white px-4 text-sm font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               Log in
             </Link>
             <Link
               to="/register"
-              className="rounded-[9px] bg-[#4A6B82] px-4 py-2 text-[14px] font-medium text-white shadow-xs transition-colors hover:bg-[#3E5C71] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
+              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-teal-800 px-4 text-sm font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               Get started
             </Link>
@@ -215,17 +220,21 @@ export function LandingPage() {
             aria-expanded={mobileNavOpen}
             aria-controls="mobile-landing-nav"
             onClick={() => setMobileNavOpen((open) => !open)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4DCE6] bg-white text-[#24303D] transition-colors hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82] md:hidden"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 md:hidden"
           >
-            {mobileNavOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+            {mobileNavOpen ? (
+              <X aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
+            ) : (
+              <Menu aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
+            )}
           </button>
         </div>
 
-        {/* Compact Mobile Navigation */}
+        {/* Mobile Navigation */}
         {mobileNavOpen && (
           <div
             id="mobile-landing-nav"
-            className="border-t border-[#E6EBF1] bg-[#F8F9FB] shadow-sm md:hidden"
+            className="border-t border-slate-200/90 bg-white shadow-sm md:hidden"
           >
             <div className={`${CONTAINER_CLASS} py-3.5`}>
               <nav aria-label="Mobile navigation" className="flex flex-col space-y-0.5">
@@ -234,24 +243,24 @@ export function LandingPage() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileNavOpen(false)}
-                    className="rounded-lg px-3 py-2 text-[14.5px] font-medium text-[#2E3846] transition-colors hover:bg-[#EEF2F6] hover:text-[#141923] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
+                    className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   >
                     {item.label}
                   </a>
                 ))}
               </nav>
-              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#E6EBF1] pt-3">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-slate-200/80 pt-3">
                 <Link
                   to="/login"
                   onClick={() => setMobileNavOpen(false)}
-                  className="rounded-[9px] border border-[#8A97A6]/80 bg-white px-4 py-2 text-center text-[14px] font-medium text-[#18202A] transition-colors hover:border-[#4A6B82] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
+                  className="inline-flex h-10 cursor-pointer items-center justify-center rounded-lg border border-slate-300/90 bg-white px-4 text-sm font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                 >
                   Log in
                 </Link>
                 <Link
                   to="/register"
                   onClick={() => setMobileNavOpen(false)}
-                  className="rounded-[9px] bg-[#4A6B82] px-4 py-2 text-center text-[14px] font-medium text-white shadow-xs transition-colors hover:bg-[#3E5C71] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
+                  className="inline-flex h-10 cursor-pointer items-center justify-center rounded-lg bg-teal-800 px-4 text-sm font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                 >
                   Get started
                 </Link>
@@ -262,60 +271,54 @@ export function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero Section (~42% text / ~58% dashboard preview on desktop) */}
-        <section
-          id="home"
-          className="relative scroll-mt-16 pt-5 pb-6 sm:pt-6 sm:pb-7 lg:pt-7 lg:pb-8"
-        >
+        {/* Hero Section */}
+        <section id="home" className="scroll-mt-16 py-10 sm:py-14 lg:py-16">
           <div className={CONTAINER_CLASS}>
-            <div className="grid grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] lg:gap-8 xl:gap-10">
-              {/* Left column */}
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-10 xl:gap-12">
               <div className="max-w-xl lg:max-w-none">
-                <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className="h-[1.5px] w-7 bg-[#6B7A8C]/75" />
-                  <p className="text-[11px] font-semibold tracking-[0.16em] text-[#526071] uppercase sm:text-[12px]">
-                    PROJECTS · TASKS · TEAMS
-                  </p>
-                </div>
-
-                <h1 className="mt-3 text-[2.2rem] font-bold leading-[1.08] tracking-[-0.032em] text-[#141923] sm:text-[2.75rem] lg:text-[2.9rem] xl:text-[3.45rem]">
-                  Turn work into{' '}
-                  <br className="hidden sm:inline" />
-                  steady progress
-                </h1>
-
-                <p className="mt-3.5 max-w-[460px] text-[15px] leading-[1.58] text-[#3F4A59] sm:text-[16px] xl:text-[17px]">
-                  TaskFlow helps you plan projects, manage tasks, and work together—so your team
-                  can do more with less friction.
+                <p className="text-xs font-semibold tracking-[0.12em] text-teal-800 uppercase">
+                  Project &amp; task workspace
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+                <h1 className="mt-3 text-3xl font-bold leading-[1.12] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.6rem] xl:text-[2.95rem]">
+                  Keep projects, tasks, and files in one clear workspace
+                </h1>
+
+                <p className="mt-4 max-w-[490px] text-[15px] leading-relaxed text-slate-600 sm:text-base">
+                  Organize team projects, switch cleanly across status tabs, filter deadlines by
+                  date range, and keep task discussions and attachments right where work happens.
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/register"
+                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-teal-800 px-5 text-sm font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                  >
+                    <span>Get started</span>
+                    <ArrowRight aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
+                  </Link>
                   <Link
                     to="/login"
-                    className="rounded-[9px] border border-[#8492A3]/80 bg-white/85 px-6 py-2.5 text-[14.5px] font-medium text-[#18202A] transition-colors hover:border-[#4A6B82] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82] sm:px-7 sm:py-3 sm:text-[15px]"
+                    className="inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border border-slate-300/90 bg-white px-5 text-sm font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   >
                     Log in
                   </Link>
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center gap-2 rounded-[9px] bg-[#4A6B82] px-6 py-2.5 text-[14.5px] font-medium text-white shadow-xs transition-colors hover:bg-[#3E5C71] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82] sm:px-7 sm:py-3 sm:text-[15px]"
-                  >
-                    <span>Get started</span>
-                    <ArrowRightIcon className="h-4 w-4" />
-                  </Link>
                 </div>
 
-                <ul className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[#465363] sm:text-[13.5px]">
+                <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-slate-600">
                   {HERO_HIGHLIGHTS.map((item) => (
                     <li key={item} className="flex items-center gap-1.5">
-                      <CheckIcon className="h-4 w-4 text-[#4A6B82]" />
+                      <Check
+                        aria-hidden="true"
+                        strokeWidth={2}
+                        className="h-4 w-4 shrink-0 text-teal-700"
+                      />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              {/* Right column: Dashboard preview */}
               <div>
                 <DashboardPreview />
               </div>
@@ -323,40 +326,48 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Core Features Section */}
+        {/* Core Capabilities Section */}
         <section
           id="features"
-          className="relative scroll-mt-16 pt-2 pb-9 sm:pt-3 sm:pb-10 lg:pt-3 lg:pb-12"
+          className="scroll-mt-16 border-t border-slate-200/80 py-12 sm:py-16"
         >
           <div className={CONTAINER_CLASS}>
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#556375] uppercase sm:text-[12px]">
-                CORE CAPABILITIES
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-[0.12em] text-teal-800 uppercase">
+                Capabilities
               </p>
-              <h2 className="mt-1.5 text-[1.55rem] font-bold tracking-[-0.025em] text-[#141923] sm:text-[1.9rem] xl:text-[2.15rem]">
-                Everything you need to keep work moving
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-[1.75rem]">
+                Built around how your team actually tracks work
               </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500 sm:text-[15px]">
+                Every workspace view is designed to keep projects, task filters, and supporting
+                files easy to find.
+              </p>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:gap-5 md:grid-cols-3 lg:gap-5">
-              {CORE_FEATURES.map((feature) => (
-                <article
-                  key={feature.title}
-                  className="flex items-start gap-4 rounded-2xl border border-[#E2E8F0] bg-white/95 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)] sm:p-5"
-                >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F6] text-[#1D2632]">
-                    {feature.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-[16.5px] font-bold tracking-[-0.015em] text-[#141923]">
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+              {CORE_FEATURES.map((feature) => {
+                const Icon = feature.icon
+                return (
+                  <article
+                    key={feature.title}
+                    className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-teal-50 text-teal-700"
+                    >
+                      <Icon strokeWidth={1.75} className="h-5 w-5" />
+                    </span>
+                    <h3 className="mt-4 text-[15px] font-semibold tracking-tight text-slate-900">
                       {feature.title}
                     </h3>
-                    <p className="mt-1 text-[14px] leading-[1.55] text-[#4B5563]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                       {feature.description}
                     </p>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                )
+              })}
             </div>
           </div>
         </section>
@@ -364,72 +375,80 @@ export function LandingPage() {
         {/* How It Works Section */}
         <section
           id="how-it-works"
-          className="scroll-mt-16 border-t border-[#E6EBF1] py-9 sm:py-10 lg:py-12"
+          className="scroll-mt-16 border-t border-slate-200/80 bg-white py-12 sm:py-16"
         >
           <div className={CONTAINER_CLASS}>
             <div className="max-w-xl">
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#556375] uppercase sm:text-[12px]">
-                HOW IT WORKS
+              <p className="text-xs font-semibold tracking-[0.12em] text-teal-800 uppercase">
+                How it works
               </p>
-              <h2 className="mt-1.5 text-[1.45rem] font-bold tracking-[-0.025em] text-[#141923] sm:text-[1.75rem]">
-                A straightforward workflow from start to finish
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-[1.75rem]">
+                From project setup to completed tasks in three steps
               </h2>
             </div>
 
-            <ol className="mt-6 grid grid-cols-1 gap-6 sm:mt-7 md:grid-cols-3 md:gap-8 lg:gap-10">
-              {WORKFLOW_STEPS.map((step) => (
-                <li key={step.number} className="min-w-0">
-                  <div className="flex items-center gap-2.5">
-                    {step.icon}
-                    <span className="text-[12.5px] font-semibold tracking-[0.12em] tabular-nums text-[#4A6B82]">
-                      {step.number}
-                    </span>
-                    <span aria-hidden="true" className="h-px flex-1 bg-[#DCE3EC]" />
-                  </div>
-                  <h3 className="mt-3 text-[16px] font-semibold tracking-[-0.015em] text-[#141923]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1.5 text-[14px] leading-[1.55] text-[#4B5563]">
-                    {step.description}
-                  </p>
-                </li>
-              ))}
+            <ol className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
+              {WORKFLOW_STEPS.map((step) => {
+                const Icon = step.icon
+                return (
+                  <li key={step.number} className="min-w-0">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-teal-50 text-teal-700"
+                      >
+                        <Icon strokeWidth={1.75} className="h-4 w-4" />
+                      </span>
+                      <span className="text-xs font-semibold tracking-[0.1em] tabular-nums text-teal-800">
+                        {step.number}
+                      </span>
+                      <span aria-hidden="true" className="h-px flex-1 bg-slate-200" />
+                    </div>
+                    <h3 className="mt-3.5 text-[15px] font-semibold tracking-tight text-slate-900">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                      {step.description}
+                    </p>
+                  </li>
+                )
+              })}
             </ol>
           </div>
         </section>
       </main>
 
       {/* Minimal Footer */}
-      <footer className="border-t border-[#E4E9F0] bg-[#F4F6F9]/75">
+      <footer className="border-t border-slate-200/90 bg-[#F8F9FB]">
         <div className={CONTAINER_CLASS}>
-          <div className="flex flex-col justify-between gap-4 py-5 sm:flex-row sm:items-center sm:py-6">
+          <div className="flex flex-col justify-between gap-4 py-6 sm:flex-row sm:items-center">
             <div className="max-w-md">
               <TaskFlowBrand compact />
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#526071]">
+              <p className="mt-1.5 text-sm text-slate-500">
                 Focused project and task management for teams that want clarity without clutter.
               </p>
             </div>
 
             <nav
               aria-label="Account links"
-              className="flex flex-wrap items-center gap-5 text-[14px] font-medium"
+              className="flex flex-wrap items-center gap-5 text-sm font-medium"
             >
               <Link
                 to="/login"
-                className="rounded-md text-[#2E3846] transition-colors hover:text-[#4A6B82] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4A6B82]"
+                className="cursor-pointer rounded-md text-slate-600 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
               >
                 Log in
               </Link>
               <Link
                 to="/register"
-                className="rounded-md text-[#4A6B82] transition-colors hover:text-[#354F61] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4A6B82]"
+                className="cursor-pointer rounded-md text-teal-700 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
               >
-                Create an account
+                Create account
               </Link>
             </nav>
           </div>
 
-          <div className="border-t border-[#E4E9F0] py-3.5 text-[12.5px] text-[#64748B]">
+          <div className="border-t border-slate-200/80 py-4 text-xs text-slate-500">
             &copy; {currentYear} TaskFlow. All rights reserved.
           </div>
         </div>
