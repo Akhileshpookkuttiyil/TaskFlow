@@ -327,7 +327,7 @@ export function DashboardPage() {
                     </div>
                     <Link
                       to="/tasks"
-                      className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-teal-700 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md text-xs font-medium text-teal-700 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                     >
                       <span>View all</span>
                       <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -359,7 +359,7 @@ export function DashboardPage() {
                                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                   <Link
                                     to={`/tasks/${task._id}`}
-                                    className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-900 transition-colors hover:text-teal-700 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                                    className="min-w-0 cursor-pointer break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-900 transition-colors hover:text-teal-700 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                                   >
                                     {task.title}
                                   </Link>
@@ -373,7 +373,7 @@ export function DashboardPage() {
                                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                                   <Link
                                     to={`/projects/${task.project._id}`}
-                                    className="inline-flex min-w-0 max-w-full items-center gap-1 text-slate-500 transition-colors hover:text-slate-700 hover:underline"
+                                    className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 text-slate-500 transition-colors hover:text-slate-900"
                                   >
                                     <Folder
                                       aria-hidden="true"
@@ -447,7 +447,7 @@ export function DashboardPage() {
                     </div>
                     <Link
                       to="/projects"
-                      className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-teal-700 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md text-xs font-medium text-teal-700 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                     >
                       <span>View all</span>
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -505,7 +505,7 @@ export function DashboardPage() {
                                   <div className="flex items-start justify-between gap-2">
                                     <Link
                                       to={`/projects/${project._id}`}
-                                      className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-900 hover:text-teal-700 hover:underline"
+                                      className="min-w-0 cursor-pointer break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-900 transition-colors hover:text-teal-700"
                                     >
                                       {project.name}
                                     </Link>
@@ -576,7 +576,7 @@ export function DashboardPage() {
                                       <div className="min-w-0 flex-1">
                                         <Link
                                           to={`/projects/${project._id}`}
-                                          className="block break-words [overflow-wrap:anywhere] font-medium text-slate-900 transition-colors hover:text-teal-700 hover:underline"
+                                          className="block cursor-pointer break-words [overflow-wrap:anywhere] font-medium text-slate-900 transition-colors hover:text-teal-700"
                                         >
                                           {project.name}
                                         </Link>
@@ -672,14 +672,14 @@ export function DashboardPage() {
                                     : 'changed status on'}{' '}
                                   <Link
                                     to={`/tasks/${event.task._id}`}
-                                    className="font-medium text-teal-700 hover:text-teal-800 hover:underline"
+                                    className="cursor-pointer font-medium text-teal-700 transition-colors hover:text-teal-800"
                                   >
                                     {event.task.title}
                                   </Link>{' '}
                                   in{' '}
                                   <Link
                                     to={`/projects/${event.project._id}`}
-                                    className="font-medium text-slate-700 hover:text-slate-900 hover:underline"
+                                    className="cursor-pointer font-medium text-slate-700 transition-colors hover:text-slate-900"
                                   >
                                     {event.project.name}
                                   </Link>

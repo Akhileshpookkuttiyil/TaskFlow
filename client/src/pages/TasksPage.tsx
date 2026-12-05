@@ -249,7 +249,7 @@ function TaskTableRow({
             <Link
               to={`/tasks/${task._id}`}
               title={task.title}
-              className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover/row:text-teal-800 hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="line-clamp-2 cursor-pointer break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover/row:text-teal-800 hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               {task.title}
             </Link>
@@ -1078,7 +1078,7 @@ export function TasksPage() {
                 <span>Could not load all projects for filtering.</span>
                 <button
                   type="button"
-                  className="font-medium underline hover:text-red-900"
+                  className="cursor-pointer font-medium transition-colors hover:text-red-900"
                   onClick={() => void projectsQuery.refetch()}
                 >
                   Retry

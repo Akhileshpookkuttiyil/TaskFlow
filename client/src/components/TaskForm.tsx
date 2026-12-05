@@ -488,7 +488,7 @@ export function TaskForm(props: TaskFormProps) {
                   {props.onRetryProjects && (
                     <button
                       type="button"
-                      className="font-medium underline hover:text-red-800"
+                      className="cursor-pointer font-medium transition-colors hover:text-red-800"
                       onClick={props.onRetryProjects}
                     >
                       Retry
@@ -801,7 +801,7 @@ export function TaskForm(props: TaskFormProps) {
                 {retryAssignees && (
                   <button
                     type="button"
-                    className="font-medium underline hover:text-red-800"
+                    className="cursor-pointer font-medium transition-colors hover:text-red-800"
                     onClick={retryAssignees}
                   >
                     Retry

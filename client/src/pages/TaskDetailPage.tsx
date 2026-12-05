@@ -649,7 +649,7 @@ function TaskDetail({ id }: { id: string }) {
           <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]">
             <Link
               to="/tasks"
-              className="shrink-0 font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="shrink-0 cursor-pointer font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               Tasks
             </Link>
@@ -735,7 +735,7 @@ function TaskDetail({ id }: { id: string }) {
                 <>
                   <Link
                     to="/projects"
-                    className="shrink-0 font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    className="shrink-0 cursor-pointer font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   >
                     Projects
                   </Link>
@@ -747,7 +747,7 @@ function TaskDetail({ id }: { id: string }) {
                   <Link
                     to={`/projects/${task.project._id}`}
                     title={task.project.name}
-                    className="max-w-[200px] truncate font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:max-w-[280px]"
+                    className="max-w-[200px] cursor-pointer truncate font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:max-w-[280px]"
                   >
                     {task.project.name}
                   </Link>
@@ -761,7 +761,7 @@ function TaskDetail({ id }: { id: string }) {
                 <>
                   <Link
                     to="/tasks"
-                    className="shrink-0 font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    className="shrink-0 cursor-pointer font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   >
                     Tasks
                   </Link>
@@ -1281,14 +1281,14 @@ function TaskDetail({ id }: { id: string }) {
                         <Link
                           to={`/projects/${task.project._id}`}
                           title={task.project.name}
-                          className="group/proj inline-flex max-w-full items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                          className="group/proj inline-flex max-w-full cursor-pointer items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                         >
                           <Folder
                             aria-hidden="true"
                             strokeWidth={1.75}
-                            className="h-4 w-4 shrink-0 text-teal-700"
+                            className="h-4 w-4 shrink-0 text-teal-700 transition-colors group-hover/proj:text-teal-800"
                           />
-                          <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-2 transition-colors group-hover/proj:text-teal-800 group-hover/proj:decoration-teal-800">
+                          <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-teal-700 transition-colors group-hover/proj:text-teal-800">
                             {task.project.name}
                           </span>
                         </Link>

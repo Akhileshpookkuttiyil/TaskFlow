@@ -224,7 +224,7 @@ export function RegisterPage() {
         Already have an account?{' '}
         <Link
           to="/login"
-          className="font-semibold text-[#4A6B82] transition-colors duration-150 hover:text-[#354F61] hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
+          className="cursor-pointer font-semibold text-[#4A6B82] transition-colors duration-150 hover:text-[#354F61] focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A6B82]"
         >
           Log in
         </Link>

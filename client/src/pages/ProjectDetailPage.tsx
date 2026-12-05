@@ -271,7 +271,7 @@ function ProjectTaskRow({
           <Link
             to={`/tasks/${task._id}`}
             title={task.title}
-            className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover/row:text-teal-800 hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="line-clamp-2 cursor-pointer break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover/row:text-teal-800 hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
             {task.title}
           </Link>
@@ -952,7 +952,7 @@ function Detail({ id }: { id: string }) {
           >
             <Link
               to="/projects"
-              className="shrink-0 font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="shrink-0 cursor-pointer font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               Projects
             </Link>
@@ -1033,7 +1033,7 @@ function Detail({ id }: { id: string }) {
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
               <Link
                 to="/projects"
-                className="shrink-0 font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                className="shrink-0 cursor-pointer font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
               >
                 Projects
               </Link>
@@ -1232,7 +1232,7 @@ function Detail({ id }: { id: string }) {
                   type="button"
                   disabled={summaryQuery.isFetching}
                   onClick={() => void summaryQuery.refetch()}
-                  className="shrink-0 font-medium underline hover:text-red-900 disabled:opacity-50"
+                  className="shrink-0 cursor-pointer font-medium transition-colors hover:text-red-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {summaryQuery.isFetching ? 'Retrying…' : 'Retry'}
                 </button>
@@ -1297,7 +1297,7 @@ function Detail({ id }: { id: string }) {
 
                   <Link
                     to={`/tasks?projectId=${project._id}`}
-                    className="group/link inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-medium text-teal-700 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    className="group/link inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md text-sm font-medium text-teal-700 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   >
                     <span>View all</span>
                     <ArrowRight
