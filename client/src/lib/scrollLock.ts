@@ -1,26 +1,30 @@
 let activeLockCount = 0
-let savedHtmlOverflow = ''
-let savedBodyOverflow = ''
-let savedBodyPaddingRight = ''
+let savedScrollY = 0
+let savedBodyPosition = ''
+let savedBodyTop = ''
+let savedBodyLeft = ''
+let savedBodyRight = ''
+let savedBodyWidth = ''
 
 export function lockBodyScroll(): () => void {
-  const { body, documentElement } = document
+  const { body } = document
 
   if (activeLockCount === 0) {
-    const scrollbarWidth = window.innerWidth - documentElement.clientWidth
-    savedHtmlOverflow = documentElement.style.overflow
-    savedBodyOverflow = body.style.overflow
-    savedBodyPaddingRight = body.style.paddingRight
+    const scrollY = window.scrollY
+    savedScrollY = scrollY
+    savedBodyPosition = body.style.position
+    savedBodyTop = body.style.top
+    savedBodyLeft = body.style.left
+    savedBodyRight = body.style.right
+    savedBodyWidth = body.style.width
 
-    documentElement.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-
-    if (scrollbarWidth > 0) {
-      const computedPaddingRight = Number.parseFloat(
-        window.getComputedStyle(body).paddingRight || '0',
-      )
-      body.style.paddingRight = `${computedPaddingRight + scrollbarWidth}px`
-    }
+    // Fix <body> in place without modifying <html> overflow so the scrollbar
+    // track remains unchanged and the viewport width shifts by 0px.
+    body.style.position = 'fixed'
+    body.style.top = `-${scrollY}px`
+    body.style.left = '0'
+    body.style.right = '0'
+    body.style.width = '100%'
   }
 
   activeLockCount += 1
@@ -34,9 +38,12 @@ export function lockBodyScroll(): () => void {
     activeLockCount = Math.max(0, activeLockCount - 1)
 
     if (activeLockCount === 0) {
-      documentElement.style.overflow = savedHtmlOverflow
-      body.style.overflow = savedBodyOverflow
-      body.style.paddingRight = savedBodyPaddingRight
+      body.style.position = savedBodyPosition
+      body.style.top = savedBodyTop
+      body.style.left = savedBodyLeft
+      body.style.right = savedBodyRight
+      body.style.width = savedBodyWidth
+      window.scrollTo({ top: savedScrollY, behavior: 'instant' })
     }
   }
 }

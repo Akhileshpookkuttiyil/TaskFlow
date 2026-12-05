@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   type MouseEvent,
   type ReactNode,
@@ -86,8 +87,8 @@ export function ModalDialog({
     fallbackFocusRefRef.current = fallbackFocusRef
   }, [fallbackFocusRef])
 
-  // Lock background scroll without causing a horizontal layout shift on scrollbar hide.
-  useEffect(() => lockBodyScroll(), [])
+  // Lock background scroll before paint without causing horizontal or vertical shift.
+  useLayoutEffect(() => lockBodyScroll(), [])
 
   // Manage initial focus, focus trap, Escape dismissal, and focus restoration on close.
   useEffect(() => {
@@ -97,7 +98,7 @@ export function ModalDialog({
     const focusTimer = window.requestAnimationFrame(() => {
       const target = initialFocusRefRef.current?.current ?? null
       if (isElementFocusable(target)) {
-        target.focus()
+        target.focus({ preventScroll: true })
         return
       }
       const container = dialogRef.current
@@ -106,14 +107,14 @@ export function ModalDialog({
       }
       const firstField = container.querySelector<HTMLElement>(FORM_CONTROL_SELECTOR)
       if (isElementFocusable(firstField)) {
-        firstField.focus()
+        firstField.focus({ preventScroll: true })
         return
       }
       const firstFocusable = getFocusableElements(container)[0]
       if (firstFocusable) {
-        firstFocusable.focus()
+        firstFocusable.focus({ preventScroll: true })
       } else {
-        container.focus()
+        container.focus({ preventScroll: true })
       }
     })
 
@@ -165,11 +166,11 @@ export function ModalDialog({
       document.removeEventListener('keydown', handleKeyDown, true)
 
       if (previouslyFocused && previouslyFocused.isConnected) {
-        previouslyFocused.focus()
+        previouslyFocused.focus({ preventScroll: true })
       } else {
         const fallback = fallbackFocusRefRef.current?.current ?? null
         if (fallback && fallback.isConnected) {
-          fallback.focus()
+          fallback.focus({ preventScroll: true })
         }
       }
     }
@@ -192,7 +193,7 @@ export function ModalDialog({
     <div
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-slate-900/35 p-4 sm:p-6"
     >
       <div
         ref={dialogRef}

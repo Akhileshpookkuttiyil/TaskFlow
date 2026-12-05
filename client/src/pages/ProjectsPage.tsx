@@ -495,12 +495,12 @@ export function ProjectsPage() {
   const handlePageChange = (nextPage: number) => {
     setPage(nextPage)
     if (window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: 'auto' })
+      window.scrollTo({ top: 0, behavior: 'instant' })
     }
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5">
+    <div className="mx-auto flex w-full min-w-0 max-w-[1280px] flex-1 flex-col gap-5">
       <ListingPageHeader
         title="Projects"
         description="Create, organize and manage your projects."

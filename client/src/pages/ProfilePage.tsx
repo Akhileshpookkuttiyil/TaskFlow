@@ -109,7 +109,7 @@ export function ProfilePage() {
     'grid grid-cols-1 gap-1 py-3.5 first:pt-1.5 last:pb-0.5 sm:grid-cols-[190px_minmax(0,1fr)] sm:items-start sm:gap-4 md:grid-cols-[210px_minmax(0,1fr)]'
 
   return (
-    <div className="mx-auto w-full max-w-[1280px]">
+    <div className="mx-auto w-full min-w-0 max-w-[1280px]">
       <div className="w-full max-w-2xl space-y-5">
         <header className="space-y-0.5">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Profile</h1>

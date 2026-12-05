@@ -138,7 +138,7 @@ export function ProjectForm({
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-5 py-5 sm:px-6">
+      <div className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-5 sm:px-6">
         <div>
           <label htmlFor={nameId} className="mb-1.5 block text-sm font-medium text-slate-700">
             Project name{' '}

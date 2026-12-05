@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -92,12 +93,18 @@ export function AppLayout() {
     },
   })
 
+  useLayoutEffect(() => {
+    if (window.scrollY > 0 || window.scrollX > 0) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }
+  }, [location.pathname])
+
   useEffect(() => {
     setAccountMenuOpen(false)
     dispatch(setSidebarOpen(false))
   }, [dispatch, location.pathname, location.search])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!sidebarOpen) return
 
     const desktopQuery = window.matchMedia('(min-width: 1024px)')
@@ -113,7 +120,7 @@ export function AppLayout() {
         event.preventDefault()
         dispatch(setSidebarOpen(false))
         window.requestAnimationFrame(() => {
-          sidebarToggleButtonRef.current?.focus()
+          sidebarToggleButtonRef.current?.focus({ preventScroll: true })
         })
       }
     }
@@ -156,7 +163,7 @@ export function AppLayout() {
       if (event.key === 'Escape') {
         event.preventDefault()
         setAccountMenuOpen(false)
-        accountButtonRef.current?.focus()
+        accountButtonRef.current?.focus({ preventScroll: true })
       } else if (event.key === 'Tab') {
         setAccountMenuOpen(false)
       }
@@ -270,7 +277,7 @@ export function AppLayout() {
         <div
           aria-hidden="true"
           onClick={closeSidebar}
-          className="fixed inset-0 z-40 bg-slate-900/35 lg:hidden"
+          className="fixed inset-0 z-40 overscroll-contain bg-slate-900/35 lg:hidden"
         />
       )}
 
@@ -310,7 +317,7 @@ export function AppLayout() {
             onClick={() => {
               closeSidebar()
               window.requestAnimationFrame(() => {
-                sidebarToggleButtonRef.current?.focus()
+                sidebarToggleButtonRef.current?.focus({ preventScroll: true })
               })
             }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 lg:hidden"

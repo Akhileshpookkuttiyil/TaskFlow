@@ -111,7 +111,7 @@ export function DashboardPage() {
   const totalProjects = projectsList?.total ?? counts?.projects ?? 0
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-5">
+    <div className="mx-auto w-full min-w-0 max-w-[1280px] space-y-5">
       <header className="space-y-0.5">
         <h1 className="text-xl font-semibold tracking-tight text-slate-900">
           Dashboard
