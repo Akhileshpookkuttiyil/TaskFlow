@@ -542,12 +542,16 @@ function TaskDetail({ id }: { id: string }) {
   const [attachmentUploadError, setAttachmentUploadError] = useState<string | null>(null)
   const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string | null>(null)
   const [deletingAttachmentId, setDeletingAttachmentId] = useState<string | null>(null)
+  const [pendingDeleteAttachment, setPendingDeleteAttachment] = useState<TaskAttachment | null>(
+    null,
+  )
 
   const deletedRef = useRef(false)
   const commentSubmittingRef = useRef(false)
   const editTaskInFlightRef = useRef(false)
   const statusUpdateInFlightRef = useRef(false)
   const deleteTaskInFlightRef = useRef(false)
+  const deleteAttachmentInFlightRef = useRef(false)
   const editTaskButtonRef = useRef<HTMLButtonElement>(null)
   const actionsMenuContainerRef = useRef<HTMLDivElement>(null)
   const actionsButtonRef = useRef<HTMLButtonElement>(null)
@@ -728,7 +732,9 @@ function TaskDetail({ id }: { id: string }) {
   const uploadAttachmentMutation = useMutation({
     mutationFn: (file: File) => uploadTaskAttachment(id, file),
     onError: (error) => {
-      setAttachmentUploadError(apiError(error))
+      const message = apiError(error)
+      setAttachmentUploadError(message)
+      toast.error(message)
     },
     onSuccess: () => {
       setAttachmentUploadError(null)
@@ -741,14 +747,19 @@ function TaskDetail({ id }: { id: string }) {
 
   const deleteAttachmentMutation = useMutation({
     mutationFn: (attachmentId: string) => deleteTaskAttachment(id, attachmentId),
-    onError,
+    onError: (error) => {
+      setPendingDeleteAttachment(null)
+      onError(error)
+    },
     onSuccess: () => {
+      setPendingDeleteAttachment(null)
       toast.success('Attachment deleted.')
       if (!deletedRef.current) {
         void client.invalidateQueries({ queryKey: taskDetailKey(id) })
       }
     },
     onSettled: () => {
+      deleteAttachmentInFlightRef.current = false
       setDeletingAttachmentId(null)
     },
   })
@@ -758,7 +769,9 @@ function TaskDetail({ id }: { id: string }) {
       return
     }
     if (file.size > MAX_ATTACHMENT_SIZE) {
-      setAttachmentUploadError('File size must be 5 MB or less')
+      const message = 'File size must be 5 MB or less'
+      setAttachmentUploadError(message)
+      toast.error(message)
       return
     }
     setAttachmentUploadError(null)
@@ -783,12 +796,27 @@ function TaskDetail({ id }: { id: string }) {
     if (
       deletedRef.current ||
       deleteAttachmentMutation.isPending ||
+      deleteAttachmentInFlightRef.current ||
       removeMutation.isPending
     ) {
       return
     }
-    setDeletingAttachmentId(attachment._id)
-    deleteAttachmentMutation.mutate(attachment._id)
+    setPendingDeleteAttachment(attachment)
+  }
+
+  const handleConfirmDeleteAttachment = () => {
+    if (
+      !pendingDeleteAttachment ||
+      deletedRef.current ||
+      deleteAttachmentMutation.isPending ||
+      deleteAttachmentInFlightRef.current ||
+      removeMutation.isPending
+    ) {
+      return
+    }
+    deleteAttachmentInFlightRef.current = true
+    setDeletingAttachmentId(pendingDeleteAttachment._id)
+    deleteAttachmentMutation.mutate(pendingDeleteAttachment._id)
   }
 
   const removeMutation = useMutation({
@@ -1846,6 +1874,22 @@ function TaskDetail({ id }: { id: string }) {
                 })
               }}
               onConfirm={handleConfirmDeleteTask}
+            />
+          )}
+
+          {pendingDeleteAttachment && canDeleteAttachment(pendingDeleteAttachment) && (
+            <DeleteConfirmation
+              name={pendingDeleteAttachment.originalName}
+              title="Delete attachment?"
+              confirmLabel="Delete attachment"
+              pending={deleteAttachmentMutation.isPending}
+              onCancel={() => {
+                if (deleteAttachmentMutation.isPending || deleteAttachmentInFlightRef.current) {
+                  return
+                }
+                setPendingDeleteAttachment(null)
+              }}
+              onConfirm={handleConfirmDeleteAttachment}
             />
           )}
         </>
