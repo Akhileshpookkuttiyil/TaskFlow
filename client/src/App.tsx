@@ -25,6 +25,7 @@ import {
   type User,
 } from './store/authSlice'
 import { useAppDispatch, useAppSelector } from './store/hooks'
+import { store } from './store/store'
 
 function AuthBootstrap() {
   const dispatch = useAppDispatch()
@@ -37,15 +38,22 @@ function AuthBootstrap() {
         return
       }
 
-      void queryClient.cancelQueries()
-      queryClient.clear()
-
       const nextToken = localStorage.getItem(TOKEN_KEY)
       if (!nextToken) {
+        void queryClient.cancelQueries()
+        queryClient.clear()
         dispatch(setAnonymous())
         return
       }
 
+      // If this tab is already authenticated and another tab rotated the access token,
+      // keep the current UI intact; subsequent requests will automatically use the new token.
+      if (store.getState().auth.status === 'authenticated') {
+        return
+      }
+
+      void queryClient.cancelQueries()
+      queryClient.clear()
       dispatch(setChecking())
       setSyncId((count) => count + 1)
     }
@@ -67,18 +75,19 @@ function AuthBootstrap() {
       return
     }
 
+    let active = true
     const controller = new AbortController()
 
     api
       .get<ApiSuccessResponse<{ user: User }>>('/auth/me', { signal: controller.signal })
       .then(({ data }) => {
-        if (localStorage.getItem(TOKEN_KEY) !== token) {
+        if (!active || !localStorage.getItem(TOKEN_KEY)) {
           return
         }
         dispatch(setAuthenticated(data.data.user))
       })
       .catch((error: unknown) => {
-        if (axios.isCancel(error) || localStorage.getItem(TOKEN_KEY) !== token) {
+        if (!active || axios.isCancel(error) || !localStorage.getItem(TOKEN_KEY)) {
           return
         }
         // 401 is handled by the Axios response interceptor in lib/api.ts.
@@ -89,6 +98,7 @@ function AuthBootstrap() {
       })
 
     return () => {
+      active = false
       controller.abort()
     }
   }, [dispatch, status, syncId])

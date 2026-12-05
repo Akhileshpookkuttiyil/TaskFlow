@@ -1,9 +1,20 @@
-import axios from 'axios'
-import { setAnonymous } from '../store/authSlice'
+import axios, { type InternalAxiosRequestConfig } from 'axios'
+import { setAnonymous, setAuthenticated, type User } from '../store/authSlice'
 import { store } from '../store/store'
 import { queryClient } from './queryClient'
 
 export const TOKEN_KEY = 'taskflow.token'
+
+const AUTH_REFRESH_SKIP_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+]
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean
+}
 
 export interface ApiSuccessResponse<T> {
   success: true
@@ -21,7 +32,53 @@ interface ApiErrorResponse {
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
   timeout: 10000,
+  withCredentials: true,
 })
+
+let refreshPromise: Promise<string | null> | null = null
+
+function shouldSkipRefresh(url?: string): boolean {
+  if (!url) {
+    return false
+  }
+  const path = url.split('?')[0]
+  return AUTH_REFRESH_SKIP_PATHS.some(
+    (authPath) => path === authPath || path.endsWith(authPath),
+  )
+}
+
+export function clearAuthState(): void {
+  localStorage.removeItem(TOKEN_KEY)
+  void queryClient.cancelQueries()
+  queryClient.clear()
+  store.dispatch(setAnonymous())
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post<ApiSuccessResponse<{ accessToken: string; user: User }>>('/auth/refresh')
+      .then(({ data }) => {
+        const { accessToken, user } = data.data
+        // Guard against a logout that completed while the refresh was in flight.
+        if (!localStorage.getItem(TOKEN_KEY)) {
+          return null
+        }
+        localStorage.setItem(TOKEN_KEY, accessToken)
+        store.dispatch(setAuthenticated(user))
+        return accessToken
+      })
+      .catch(() => {
+        clearAuthState()
+        return null
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+
+  return refreshPromise
+}
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
@@ -33,23 +90,42 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const requestUrl = axios.isAxiosError(error) ? error.config?.url : undefined
-    const isPublicAuthRequest =
-      requestUrl === '/auth/login' || requestUrl === '/auth/register'
-
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 401 &&
-      !isPublicAuthRequest &&
-      localStorage.getItem(TOKEN_KEY)
-    ) {
-      localStorage.removeItem(TOKEN_KEY)
-      void queryClient.cancelQueries()
-      queryClient.clear()
-      store.dispatch(setAnonymous())
+  async (error) => {
+    if (!axios.isAxiosError(error) || !error.config) {
+      return Promise.reject(error)
     }
-    return Promise.reject(error)
+
+    const originalRequest = error.config as RetryableRequestConfig
+    if (error.response?.status !== 401 || shouldSkipRefresh(originalRequest.url)) {
+      return Promise.reject(error)
+    }
+
+    if (originalRequest._retry) {
+      if (localStorage.getItem(TOKEN_KEY)) {
+        clearAuthState()
+      }
+      return Promise.reject(error)
+    }
+
+    const currentToken = localStorage.getItem(TOKEN_KEY)
+    if (!currentToken) {
+      return Promise.reject(error)
+    }
+
+    originalRequest._retry = true
+
+    const sentAuthHeader = originalRequest.headers.Authorization
+    const newToken =
+      typeof sentAuthHeader === 'string' && sentAuthHeader !== `Bearer ${currentToken}`
+        ? currentToken
+        : await refreshAccessToken()
+
+    if (!newToken) {
+      return Promise.reject(error)
+    }
+
+    originalRequest.headers.Authorization = `Bearer ${newToken}`
+    return api(originalRequest)
   },
 )
 
