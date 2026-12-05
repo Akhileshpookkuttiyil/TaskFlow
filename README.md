@@ -54,6 +54,8 @@ If you change `PORT` in `server/.env`, update `VITE_API_BASE_URL` in `client/.en
 
 ### 3. Run Backend and Frontend (Two Terminals)
 
+Open two PowerShell terminals at the repository root:
+
 **Terminal 1 — Backend API (`http://localhost:5000`)**
 
 ```powershell
@@ -74,17 +76,36 @@ Open **`http://localhost:5173`** in your browser. Vite is configured with `stric
 
 ### Build & Production Commands
 
+From the repository root in PowerShell, build both packages first:
+
 ```powershell
 # Backend (compiles TypeScript to server/dist/)
 cd server
 npm run build
-npm start
 
 # Frontend (type-checks and bundles to client/dist/)
-cd client
+cd ..\client
 npm run build
+cd ..
+```
+
+Then start the compiled backend and preview the production frontend bundle in **two separate PowerShell terminals** opened at the repository root (set `NODE_ENV=production` in `server/.env` for production runs):
+
+**Terminal 1 — Backend API (`http://localhost:5000`)**
+
+```powershell
+cd server
+npm start
+```
+
+**Terminal 2 — Frontend Preview (`http://localhost:5173`)**
+
+```powershell
+cd client
 npm run preview
 ```
+
+`npm run preview` serves the built bundle from `client/dist/` on `http://localhost:5173` (`strictPort: true` in `client/vite.config.ts`).
 
 ## Tech Stack
 
@@ -98,7 +119,7 @@ TaskFlow/
 ├── client/
 │   ├── src/
 │   │   ├── components/   # Forms, route guards, pagination, toast, confirmations
-│   │   ├── layouts/      # AuthLayout and AppLayout (sidebar, header, compact toggle)
+│   │   ├── layouts/      # AuthLayout and AppLayout (collapsible sidebar, header, account menu)
 │   │   ├── lib/          # Axios client, QueryClient, dashboard/projects/tasks API helpers
 │   │   ├── pages/        # Dashboard, Projects, ProjectDetail, Tasks, TaskDetail, Profile, Auth
 │   │   └── store/        # Redux Toolkit store, typed hooks, authSlice, uiSlice
@@ -125,13 +146,13 @@ TaskFlow/
 - **Dashboard (`/`)**: Workspace summary counts (`projects`, `tasks`, `pending`, `inProgress`, `completed`, `overdue`, `assignedToMe`), up to 5 prioritized assigned tasks, and up to 10 recent activity events (comments and status changes) across accessible projects.
 - **Projects (`/projects`, `/projects/:id`)**: Create, search by name, filter by status (`active`, `on-hold`, `completed`), paginate, edit, delete (cascades tasks and comments), and invite registered users by email.
 - **Tasks (`/tasks`, `/tasks/:id`)**: Create, search by title, filter by status (`pending`, `in-progress`, `completed`), priority (`low`, `medium`, `high`), project, and `Assigned to me`, paginate, assign to project participants, highlight overdue deadlines, inspect chronological status history, and post comments.
-- **Workspace UI**: Responsive navigation sidebar, global compact-density toggle, profile page, inline validation, and toast notifications.
+- **Workspace UI**: Responsive navigation sidebar with desktop icon-only rail collapse, profile page, inline validation, and toast notifications.
 
 ### Redux Toolkit vs. TanStack Query
 
 - **Redux Toolkit (`client/src/store/`)** owns global **client state**:
   - `authSlice`: session status (`checking`, `authenticated`, `anonymous`, `unavailable`) and authenticated `user` profile.
-  - `uiSlice`: UI layout state (`sidebarOpen` for the mobile drawer and `compactMode` across workspace views).
+  - `uiSlice`: UI layout state (`sidebarOpen` for the mobile drawer and `sidebarCollapsed` persisted to `localStorage` for the desktop icon rail).
 - **TanStack Query (`client/src/lib/queryClient.ts`, `dashboard.ts`, `projects.ts`, `tasks.ts`)** owns **server state**:
   - Fetches, caches (`staleTime: 60s`, `retry: 1`, `refetchOnWindowFocus: false`), and cancels (`AbortSignal`) requests for the dashboard, projects, tasks, status history, and comments.
   - Mutations invalidate or update affected query keys, and logout or `401` responses clear the query cache (`queryClient.clear()`).
