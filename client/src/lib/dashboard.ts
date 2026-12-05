@@ -75,6 +75,7 @@ export interface DashboardData {
 }
 
 export const dashboardKey = ['dashboard'] as const
+export const dashboardUserKey = (userId: string) => [...dashboardKey, userId] as const
 
 function getClientTimeZone(): string | undefined {
   try {

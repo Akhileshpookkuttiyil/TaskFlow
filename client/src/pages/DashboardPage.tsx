@@ -19,7 +19,7 @@ import { Link } from 'react-router'
 import { UpcomingDeadlinesCard } from '../components/UpcomingDeadlinesCard'
 import { apiError, shouldRetryApiQuery } from '../lib/api'
 import {
-  dashboardKey,
+  dashboardUserKey,
   formatDashboardDueDate,
   getDashboard,
   isDashboardTaskOverdue,
@@ -39,6 +39,7 @@ import {
   taskPriorities,
   taskStatuses,
 } from '../lib/tasks'
+import { useAppSelector } from '../store/hooks'
 
 const MAX_ASSIGNED_PREVIEW = 5
 const MAX_UPCOMING_DEADLINES = 5
@@ -86,9 +87,14 @@ function getProjectMemberCount(project: Project): number {
 }
 
 export function DashboardPage() {
+  const userId = useAppSelector((state) => state.auth.user?._id ?? '')
+
   const dashboardQuery = useQuery({
-    queryKey: dashboardKey,
+    queryKey: dashboardUserKey(userId),
     queryFn: ({ signal }) => getDashboard(signal),
+    enabled: Boolean(userId),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: shouldRetryApiQuery,
   })
 
@@ -97,9 +103,11 @@ export function DashboardPage() {
   const hasProjects = Boolean(counts && counts.projects > 0)
 
   const projectsQuery = useQuery({
-    queryKey: [...projectListKey, 1, '', ''],
+    queryKey: [...projectListKey, 1, '', '', userId],
     queryFn: ({ signal }) => listProjects(1, '', '', signal),
-    enabled: hasProjects,
+    enabled: Boolean(userId) && hasProjects,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: shouldRetryApiQuery,
   })
 
