@@ -27,6 +27,23 @@ import {
 import { useAppDispatch, useAppSelector } from './store/hooks'
 import { store } from './store/store'
 
+function decodeTokenUserId(token: string): string | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3 || !parts[1]) {
+      return null
+    }
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
+    const binary = atob(padded)
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+    const decoded = JSON.parse(new TextDecoder().decode(bytes)) as { userId?: unknown }
+    return typeof decoded.userId === 'string' && decoded.userId ? decoded.userId : null
+  } catch {
+    return null
+  }
+}
+
 function AuthBootstrap() {
   const dispatch = useAppDispatch()
   const status = useAppSelector((state) => state.auth.status)
@@ -46,10 +63,21 @@ function AuthBootstrap() {
         return
       }
 
-      // If this tab is already authenticated and another tab rotated the access token,
-      // keep the current UI intact; subsequent requests will automatically use the new token.
-      if (store.getState().auth.status === 'authenticated') {
-        return
+      // Keep the UI intact only for a same-user token rotation; otherwise re-bootstrap via /auth/me.
+      const authState = store.getState().auth
+      if (authState.status === 'authenticated') {
+        const eventToken = event.newValue
+        const nextUserId = decodeTokenUserId(nextToken)
+        const eventUserId = eventToken ? decodeTokenUserId(eventToken) : null
+        const isSameUserRotation =
+          eventToken !== null &&
+          nextUserId !== null &&
+          nextUserId === authState.user._id &&
+          eventUserId === authState.user._id
+
+        if (isSameUserRotation) {
+          return
+        }
       }
 
       void queryClient.cancelQueries()

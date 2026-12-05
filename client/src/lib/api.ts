@@ -64,6 +64,11 @@ async function refreshAccessToken(): Promise<string | null> {
         if (!localStorage.getItem(TOKEN_KEY)) {
           return null
         }
+        const previousUserId = store.getState().auth.user?._id
+        if (previousUserId && previousUserId !== user._id) {
+          void queryClient.cancelQueries()
+          queryClient.clear()
+        }
         localStorage.setItem(TOKEN_KEY, accessToken)
         store.dispatch(setAuthenticated(user))
         return accessToken
