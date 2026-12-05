@@ -1678,7 +1678,7 @@ function Detail({ id }: { id: string }) {
               onCancel={() => {
                 setConfirming(false)
                 window.requestAnimationFrame(() => {
-                  actionsButtonRef.current?.focus()
+                  actionsButtonRef.current?.focus({ preventScroll: true })
                 })
               }}
               onConfirm={handleConfirmDeleteProject}
