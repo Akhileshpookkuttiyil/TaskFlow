@@ -81,7 +81,7 @@ export function ListingStatusTabs<T extends string>({
       return
     }
     event.preventDefault()
-    tabRefs.current[nextIndex]?.focus()
+    tabRefs.current[nextIndex]?.focus({ preventScroll: true })
     onChange(tabs[nextIndex].value)
   }
 
