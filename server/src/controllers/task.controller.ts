@@ -1,5 +1,8 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
+import { removeUploadedFile, resolveUploadPath } from '../middleware/upload.middleware';
 import { Comment } from '../models/Comment';
 import { Project } from '../models/Project';
 import { Task } from '../models/Task';
@@ -9,6 +12,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 import type {
   CreateTaskInput,
   ListTasksInput,
+  TaskAttachmentParams,
   TaskParams,
   UpdateTaskInput,
 } from '../validators/task.validator';
@@ -31,6 +35,7 @@ const taskPopulate = [
   { path: 'project', select: '_id name' },
   { path: 'assignee', select: publicUserSelect },
   { path: 'createdBy', select: publicUserSelect },
+  { path: 'attachments.uploadedBy', select: publicUserSelect },
 ];
 
 const statusHistoryPopulate = {
@@ -52,6 +57,15 @@ const isProjectMember = (project: ProjectAccessDoc, userId: Types.ObjectId): boo
 
 const isProjectParticipant = (project: ProjectAccessDoc, userId: Types.ObjectId): boolean =>
   isProjectOwner(project, userId) || isProjectMember(project, userId);
+
+const canManageAttachments = (
+  project: ProjectAccessDoc,
+  task: { createdBy: Types.ObjectId; assignee?: Types.ObjectId | null },
+  userId: Types.ObjectId
+): boolean =>
+  isProjectOwner(project, userId) ||
+  task.createdBy.equals(userId) ||
+  (task.assignee !== null && task.assignee !== undefined && task.assignee.equals(userId));
 
 export const findAccessibleTask = async (
   requestedTaskId: string,
@@ -323,10 +337,118 @@ export const deleteTask = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'FORBIDDEN', 'Only the project owner can delete tasks');
   }
 
-  const result = await Task.deleteOne({ _id: accessibleTaskId });
-  if (!result.deletedCount) throw taskNotFound();
+  const deletedTask = await Task.findOneAndDelete({ _id: accessibleTaskId }).select(
+    'attachments.filename'
+  );
+  if (!deletedTask) throw taskNotFound();
 
   await Comment.deleteMany({ task: accessibleTaskId });
+  await Promise.all(
+    (deletedTask.attachments ?? []).map((attachment) => removeUploadedFile(attachment.filename))
+  );
 
   res.status(200).json({ success: true, data: { message: 'Task deleted successfully' } });
+});
+
+export const uploadTaskAttachment = asyncHandler(async (req, res) => {
+  const file = req.file;
+  if (!file) {
+    throw new ApiError(400, 'FILE_REQUIRED', 'Please choose a file to upload');
+  }
+
+  let saved = false;
+  let task;
+
+  try {
+    const callerId = currentUserId(req);
+    task = await Task.findById(taskId(req));
+    if (!task) throw taskNotFound();
+
+    const project = await Project.findById(task.project).select('owner members');
+    if (!project || !isProjectParticipant(project, callerId)) throw taskNotFound();
+
+    if (!canManageAttachments(project, task, callerId)) {
+      throw new ApiError(
+        403,
+        'FORBIDDEN',
+        'You do not have permission to upload attachments to this task'
+      );
+    }
+
+    task.attachments.push({
+      filename: file.filename,
+      originalName: file.originalname.trim() || file.filename,
+      mimeType: file.mimetype,
+      size: file.size,
+      uploadedBy: callerId,
+      uploadedAt: new Date(),
+    });
+
+    await task.save();
+    saved = true;
+  } catch (error) {
+    if (!saved) {
+      await removeUploadedFile(file.filename);
+    }
+    throw error;
+  }
+
+  await task.populate(taskPopulate);
+  const attachment = task.attachments[task.attachments.length - 1];
+  res.status(201).json({ success: true, data: { attachment } });
+});
+
+export const downloadTaskAttachment = asyncHandler(async (req, res) => {
+  const callerId = currentUserId(req);
+  const { id, attachmentId } = req.validated?.params as TaskAttachmentParams;
+
+  const task = await Task.findById(id);
+  if (!task) throw taskNotFound();
+
+  const project = await Project.findById(task.project).select('owner members');
+  if (!project || !isProjectParticipant(project, callerId)) throw taskNotFound();
+
+  const attachment = task.attachments.id(attachmentId);
+  if (!attachment) {
+    throw new ApiError(404, 'NOT_FOUND', 'Attachment not found');
+  }
+
+  const safeFilename = path.basename(attachment.filename);
+  const filePath = resolveUploadPath(safeFilename);
+  try {
+    await fs.access(filePath);
+  } catch {
+    throw new ApiError(404, 'NOT_FOUND', 'Attachment file not found on server');
+  }
+
+  res.download(filePath, attachment.originalName);
+});
+
+export const deleteTaskAttachment = asyncHandler(async (req, res) => {
+  const callerId = currentUserId(req);
+  const { id, attachmentId } = req.validated?.params as TaskAttachmentParams;
+
+  const task = await Task.findById(id);
+  if (!task) throw taskNotFound();
+
+  const project = await Project.findById(task.project).select('owner members');
+  if (!project || !isProjectParticipant(project, callerId)) throw taskNotFound();
+
+  const attachment = task.attachments.id(attachmentId);
+  if (!attachment) {
+    throw new ApiError(404, 'NOT_FOUND', 'Attachment not found');
+  }
+
+  const isUploader = attachment.uploadedBy.equals(callerId);
+  if (!canManageAttachments(project, task, callerId) && !isUploader) {
+    throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to delete this attachment');
+  }
+
+  const storedFilename = attachment.filename;
+  attachment.deleteOne();
+  await task.save();
+
+  await removeUploadedFile(storedFilename);
+
+  res.status(200).json({ success: true, data: { message: 'Attachment deleted successfully' } });
 });

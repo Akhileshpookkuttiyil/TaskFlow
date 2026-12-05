@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import type { Types } from 'mongoose';
 import { Comment } from '../models/Comment';
+import { removeUploadedFile } from '../middleware/upload.middleware';
 import { Project } from '../models/Project';
 import { Task } from '../models/Task';
 import { User } from '../models/User';
@@ -61,13 +62,17 @@ export const deleteProject = asyncHandler(async (req, res) => {
   const project = await Project.findOneAndDelete({ _id: projectId(req), owner: currentUserId(req) });
   if (!project) throw notFound();
 
-  const tasks = await Task.find({ project: project._id }).select('_id').lean();
+  const tasks = await Task.find({ project: project._id }).select('_id attachments.filename').lean();
   const taskIds = tasks.map((task) => task._id);
+  const filenames = tasks.flatMap((task) =>
+    (task.attachments ?? []).map((attachment) => attachment.filename)
+  );
 
   if (taskIds.length > 0) {
     await Comment.deleteMany({ task: { $in: taskIds } });
   }
   await Task.deleteMany({ project: project._id });
+  await Promise.all(filenames.map((filename) => removeUploadedFile(filename)));
 
   res.status(200).json({ success: true, data: { message: 'Project deleted successfully' } });
 });

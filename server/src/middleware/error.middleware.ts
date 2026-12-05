@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { ApiError, type ValidationErrorDetail } from '../utils/ApiError';
 
@@ -45,6 +46,13 @@ export const errorHandler = (
     message = err.message;
     code = err.code;
     errors = err.details;
+  } else if (err instanceof multer.MulterError) {
+    statusCode = 400;
+    code = err.code;
+    message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'File size must be 5 MB or less'
+        : err.message || 'File upload failed';
   } else if (err instanceof ZodError) {
     statusCode = 400;
     code = 'VALIDATION_ERROR';

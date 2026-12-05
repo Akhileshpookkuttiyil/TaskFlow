@@ -18,6 +18,11 @@ export const taskParams = z.object({
   id: objectId('task ID'),
 });
 
+export const taskAttachmentParams = z.object({
+  id: objectId('task ID'),
+  attachmentId: objectId('attachment ID'),
+});
+
 export const createTaskSchema = z.strictObject({
   projectId: objectId('project ID'),
   title: z.string().trim().min(1, 'Title is required'),
@@ -62,6 +67,7 @@ export const listTasksSchema = z
   });
 
 export type TaskParams = z.infer<typeof taskParams>;
+export type TaskAttachmentParams = z.infer<typeof taskAttachmentParams>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type ListTasksInput = z.infer<typeof listTasksSchema>;

@@ -16,6 +16,18 @@ const taskStatusHistoryEntrySchema = new Schema(
   { _id: true, toJSON: { versionKey: false } }
 );
 
+const taskAttachmentSchema = new Schema(
+  {
+    filename: { type: String, required: true, trim: true },
+    originalName: { type: String, required: true, trim: true },
+    mimeType: { type: String, required: true, trim: true },
+    size: { type: Number, required: true, min: 0 },
+    uploadedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    uploadedAt: { type: Date, required: true, default: Date.now },
+  },
+  { _id: true, toJSON: { versionKey: false } }
+);
+
 const taskSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, minlength: 1 },
@@ -26,6 +38,10 @@ const taskSchema = new Schema(
     priority: { type: String, enum: taskPriorities, default: 'medium', required: true },
     status: { type: String, enum: taskStatuses, default: 'pending', required: true },
     dueDate: { type: Date, default: null },
+    attachments: {
+      type: [taskAttachmentSchema],
+      default: [],
+    },
     statusHistory: {
       type: [taskStatusHistoryEntrySchema],
       default: [],
