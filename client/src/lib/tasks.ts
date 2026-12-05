@@ -61,6 +61,8 @@ export interface ListTasksParams {
   priority?: TaskPriorityFilter
   projectId?: string
   assignedToMe?: boolean
+  dueFrom?: string
+  dueTo?: string
 }
 
 export interface CreateTaskPayload {
@@ -112,6 +114,8 @@ export const taskCommentsKey = (id: string) => ['tasks', 'comments', id] as cons
 export const taskHistoryKey = (id: string) => ['tasks', 'history', id] as const
 
 export async function listTasks(params: ListTasksParams, signal?: AbortSignal) {
+  const dueFrom = params.dueFrom?.trim() || undefined
+  const dueTo = params.dueTo?.trim() || undefined
   const { data } = await api.get<ApiSuccessResponse<TaskListResponse>>('/tasks', {
     params: {
       page: params.page,
@@ -121,6 +125,8 @@ export async function listTasks(params: ListTasksParams, signal?: AbortSignal) {
       priority: params.priority || undefined,
       projectId: params.projectId || undefined,
       assignedToMe: params.assignedToMe ? 'true' : undefined,
+      dueFrom,
+      dueTo,
     },
     signal,
   })

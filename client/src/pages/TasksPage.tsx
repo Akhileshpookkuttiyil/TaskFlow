@@ -113,6 +113,41 @@ function getUserInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
 
+const shortUtcDateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+
+function formatShortFilterDate(ymd: string): string {
+  const parts = ymd.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return ymd
+  }
+  const [year, month, day] = parts
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (Number.isNaN(date.getTime())) {
+    return ymd
+  }
+  return shortUtcDateFormatter.format(date)
+}
+
+function formatDueDateRangeLabel(dueFrom: string, dueTo: string): string {
+  if (dueFrom && dueTo) {
+    if (dueFrom === dueTo) {
+      return formatShortFilterDate(dueFrom)
+    }
+    return `${formatShortFilterDate(dueFrom)} – ${formatShortFilterDate(dueTo)}`
+  }
+  if (dueFrom) {
+    return `From ${formatShortFilterDate(dueFrom)}`
+  }
+  if (dueTo) {
+    return `Until ${formatShortFilterDate(dueTo)}`
+  }
+  return 'Due date'
+}
+
 function PriorityBadge({ priority }: { priority: TaskPriority }) {
   const meta = PRIORITY_META[priority]
   return (
@@ -466,6 +501,10 @@ export function TasksPage() {
   const [status, setStatus] = useState<TaskStatusFilter>('')
   const [priority, setPriority] = useState<TaskPriorityFilter>('')
   const [assignedToMe, setAssignedToMe] = useState(false)
+  const [dueFrom, setDueFrom] = useState('')
+  const [dueTo, setDueTo] = useState('')
+  const [datePopoverOpen, setDatePopoverOpen] = useState(false)
+  const [popoverAlign, setPopoverAlign] = useState<'left' | 'right'>('left')
   const [creating, setCreating] = useState(false)
 
   if (projectId !== prevProjectId) {
@@ -476,9 +515,15 @@ export function TasksPage() {
   const searchId = useId()
   const priorityId = useId()
   const projectFilterId = useId()
+  const dueDatePopoverId = useId()
+  const dueFromId = useId()
+  const dueToId = useId()
   const assignedToMeId = useId()
   const createInFlightRef = useRef(false)
   const newTaskButtonRef = useRef<HTMLButtonElement>(null)
+  const datePopoverContainerRef = useRef<HTMLDivElement>(null)
+  const datePopoverTriggerRef = useRef<HTMLButtonElement>(null)
+  const dueFromInputRef = useRef<HTMLInputElement>(null)
 
   const term = search.trim()
   const debouncedTerm = useDebouncedValue(term, 250)
@@ -512,6 +557,8 @@ export function TasksPage() {
         priority,
         projectId,
         assignedToMe,
+        dueFrom,
+        dueTo,
       },
     ],
     queryFn: ({ signal }) =>
@@ -524,6 +571,8 @@ export function TasksPage() {
           priority,
           projectId,
           assignedToMe,
+          dueFrom,
+          dueTo,
         },
         signal,
       ),
@@ -542,17 +591,74 @@ export function TasksPage() {
     }
   }, [list, page, tasksQuery.isPlaceholderData])
 
+  const computePopoverAlign = (): 'left' | 'right' => {
+    const trigger = datePopoverTriggerRef.current
+    if (!trigger) {
+      return 'left'
+    }
+    const rect = trigger.getBoundingClientRect()
+    const popoverWidth = 288
+    const viewportPadding = 16
+    const fitsLeftAligned = rect.left + popoverWidth <= window.innerWidth - viewportPadding
+    const fitsRightAligned = rect.right - popoverWidth >= viewportPadding
+    return !fitsLeftAligned && fitsRightAligned ? 'right' : 'left'
+  }
+
+  useEffect(() => {
+    if (!datePopoverOpen) {
+      return
+    }
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (target && !datePopoverContainerRef.current?.contains(target)) {
+        setDatePopoverOpen(false)
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setDatePopoverOpen(false)
+        datePopoverTriggerRef.current?.focus({ preventScroll: true })
+      }
+    }
+
+    const handleResize = () => {
+      setPopoverAlign(computePopoverAlign())
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', handleResize)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [datePopoverOpen])
+
   const create = useMutation({
     mutationFn: createTask,
     onSuccess: (task) => {
       setCreating(false)
       client.setQueryData(taskDetailKey(task._id), task)
+      const matchesDueDate = (() => {
+        if (!dueFrom && !dueTo) return true
+        if (!task.dueDate) return false
+        const dueTime = Date.parse(task.dueDate)
+        if (Number.isNaN(dueTime)) return false
+        if (dueFrom && dueTime < Date.parse(`${dueFrom}T00:00:00.000Z`)) return false
+        if (dueTo && dueTime > Date.parse(`${dueTo}T23:59:59.999Z`)) return false
+        return true
+      })()
       const matchesFilters =
         (!status || status === task.status) &&
         (!priority || priority === task.priority) &&
         (!projectId || projectId === task.project?._id) &&
         (!assignedToMe || task.assignee?._id === currentUser?._id) &&
-        (!debouncedTerm || task.title.toLowerCase().includes(debouncedTerm.toLowerCase()))
+        (!debouncedTerm || task.title.toLowerCase().includes(debouncedTerm.toLowerCase())) &&
+        matchesDueDate
       if (page > 1 && matchesFilters) {
         setPage(1)
       }
@@ -591,7 +697,40 @@ export function TasksPage() {
 
   const accessibleProjects = projectsQuery.data ?? []
   const projectInList = Boolean(projectId) && accessibleProjects.some((item) => item._id === projectId)
-  const hasFilters = Boolean(term || status || priority || projectId || assignedToMe)
+  const hasDateFilter = Boolean(dueFrom || dueTo)
+  const dueDateLabel = formatDueDateRangeLabel(dueFrom, dueTo)
+  const activeFilterCount = [
+    Boolean(term),
+    Boolean(status),
+    Boolean(priority),
+    Boolean(projectId),
+    assignedToMe,
+    Boolean(dueFrom),
+    Boolean(dueTo),
+  ].filter(Boolean).length
+  const hasFilters = activeFilterCount > 0
+  const queryHasFilters = Boolean(
+    debouncedTerm || status || priority || projectId || assignedToMe || dueFrom || dueTo,
+  )
+  const [resolvedHasFilters, setResolvedHasFilters] = useState(queryHasFilters)
+  const [resolvedHasDateFilter, setResolvedHasDateFilter] = useState(hasDateFilter)
+
+  if (list && !tasksQuery.isPlaceholderData) {
+    if (resolvedHasFilters !== queryHasFilters) {
+      setResolvedHasFilters(queryHasFilters)
+    }
+    if (resolvedHasDateFilter !== hasDateFilter) {
+      setResolvedHasDateFilter(hasDateFilter)
+    }
+  }
+
+  const emptyStateHasFilters = tasksQuery.isPlaceholderData ? resolvedHasFilters : hasFilters
+  const emptyStateHasDateFilter = tasksQuery.isPlaceholderData
+    ? resolvedHasDateFilter
+    : hasDateFilter
+  const filteredEmptyDescription = emptyStateHasDateFilter
+    ? 'No tasks with a due date match your selected date range and filter criteria.'
+    : 'No tasks match your current search or filter criteria.'
 
   const handleStatusChange = (nextStatus: TaskStatusFilter) => {
     if (nextStatus === status) {
@@ -612,11 +751,35 @@ export function TasksPage() {
     setPage(1)
   }
 
+  const toggleDatePopover = () => {
+    setDatePopoverOpen((open) => {
+      if (!open) {
+        setPopoverAlign(computePopoverAlign())
+      }
+      return !open
+    })
+  }
+
+  const clearDateFilter = () => {
+    setDueFrom('')
+    setDueTo('')
+    setPage(1)
+    dueFromInputRef.current?.focus({ preventScroll: true })
+  }
+
+  const closeDatePopover = () => {
+    setDatePopoverOpen(false)
+    datePopoverTriggerRef.current?.focus({ preventScroll: true })
+  }
+
   const clearFilters = () => {
     setSearch('')
     setStatus('')
     setPriority('')
     setAssignedToMe(false)
+    setDueFrom('')
+    setDueTo('')
+    setDatePopoverOpen(false)
     if (projectId) {
       const nextParams = new URLSearchParams(searchParams)
       nextParams.delete('projectId')
@@ -659,16 +822,17 @@ export function TasksPage() {
         {/* Filter toolbar, task listing & pagination */}
         <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-5">
           <div aria-label="Filter tasks" className="shrink-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <ListingSearchInput
                 id={searchId}
                 label="Search tasks by title"
                 placeholder="Search by title..."
                 value={search}
                 onChange={setSearch}
+                containerClassName="relative w-full min-w-0 sm:min-w-[140px] sm:flex-1 xl:w-[152px] xl:flex-none min-[1360px]:w-[196px] min-[1440px]:w-56 2xl:w-64"
               />
 
-              <div className="relative w-full sm:w-44 lg:w-48">
+              <div className="relative w-full shrink-0 sm:w-[134px]">
                 <label htmlFor={projectFilterId} className="sr-only">
                   Filter by project
                 </label>
@@ -676,7 +840,7 @@ export function TasksPage() {
                   id={projectFilterId}
                   value={projectId}
                   onChange={(event) => updateProjectFilter(event.target.value)}
-                  className="block h-10 w-full appearance-none truncate rounded-lg border border-slate-200 bg-white pl-3.5 pr-9 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
+                  className="block h-10 w-full appearance-none truncate rounded-lg border border-slate-200 bg-white pl-2.5 pr-7 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
                 >
                   <option value="">All projects</option>
                   {projectId && !projectInList && (
@@ -693,11 +857,11 @@ export function TasksPage() {
                 <ChevronDown
                   aria-hidden="true"
                   strokeWidth={1.75}
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                 />
               </div>
 
-              <div className="relative w-full sm:w-36 lg:w-40">
+              <div className="relative w-full shrink-0 sm:w-[122px]">
                 <label htmlFor={priorityId} className="sr-only">
                   Filter by priority
                 </label>
@@ -708,7 +872,7 @@ export function TasksPage() {
                     setPriority(event.target.value as TaskPriorityFilter)
                     setPage(1)
                   }}
-                  className="block h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-3.5 pr-9 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
+                  className="block h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-2.5 pr-7 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
                 >
                   <option value="">All priorities</option>
                   {Object.entries(taskPriorities).map(([value, label]) => (
@@ -720,14 +884,138 @@ export function TasksPage() {
                 <ChevronDown
                   aria-hidden="true"
                   strokeWidth={1.75}
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                 />
               </div>
 
-              <div className="flex w-full flex-wrap items-center justify-between gap-3 xl:w-auto xl:justify-end">
+              <div ref={datePopoverContainerRef} className="relative w-full shrink-0 sm:w-[162px]">
+                <button
+                  ref={datePopoverTriggerRef}
+                  type="button"
+                  title={hasDateFilter ? dueDateLabel : undefined}
+                  aria-haspopup="dialog"
+                  aria-expanded={datePopoverOpen}
+                  aria-controls={datePopoverOpen ? dueDatePopoverId : undefined}
+                  aria-label={hasDateFilter ? `Due date filter: ${dueDateLabel}` : 'Filter by due date'}
+                  onClick={toggleDatePopover}
+                  className={`inline-flex h-10 w-full items-center justify-between gap-1 rounded-lg border px-2.5 text-sm font-medium transition-colors focus-visible:border-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/15 ${
+                    hasDateFilter
+                      ? datePopoverOpen
+                        ? 'border-teal-700 bg-teal-50/80 text-teal-800 ring-2 ring-teal-700/15'
+                        : 'border-teal-200 bg-teal-50/80 text-teal-800 hover:border-teal-300 hover:bg-teal-50'
+                      : datePopoverOpen
+                        ? 'border-teal-700 bg-white text-slate-700 ring-2 ring-teal-700/15'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <Calendar
+                      aria-hidden="true"
+                      strokeWidth={1.75}
+                      className={`h-4 w-4 shrink-0 ${
+                        hasDateFilter ? 'text-teal-700' : 'text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate whitespace-nowrap tabular-nums">{dueDateLabel}</span>
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                    className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                      datePopoverOpen ? 'rotate-180' : ''
+                    } ${hasDateFilter ? 'text-teal-700' : 'text-slate-500'}`}
+                  />
+                </button>
+
+                {datePopoverOpen && (
+                  <div
+                    id={dueDatePopoverId}
+                    role="dialog"
+                    aria-label="Filter by due date range"
+                    className={`absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-lg sm:w-72 ${
+                      popoverAlign === 'right'
+                        ? 'sm:left-auto sm:right-0'
+                        : 'sm:left-0 sm:right-auto'
+                    }`}
+                  >
+                    <div className="space-y-3">
+                      <div>
+                        <label
+                          htmlFor={dueFromId}
+                          className="mb-1 block text-xs font-medium text-slate-600"
+                        >
+                          From
+                        </label>
+                        <input
+                          ref={dueFromInputRef}
+                          id={dueFromId}
+                          name="dueFrom"
+                          type="date"
+                          value={dueFrom}
+                          max={dueTo || undefined}
+                          onChange={(event) => {
+                            setDueFrom(event.target.value)
+                            setPage(1)
+                          }}
+                          className={`block h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm tabular-nums transition-colors hover:border-slate-300 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15 ${
+                            dueFrom ? 'font-medium text-slate-800' : 'text-slate-500'
+                          }`}
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor={dueToId}
+                          className="mb-1 block text-xs font-medium text-slate-600"
+                        >
+                          To
+                        </label>
+                        <input
+                          id={dueToId}
+                          name="dueTo"
+                          type="date"
+                          value={dueTo}
+                          min={dueFrom || undefined}
+                          onChange={(event) => {
+                            setDueTo(event.target.value)
+                            setPage(1)
+                          }}
+                          className={`block h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm tabular-nums transition-colors hover:border-slate-300 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/15 ${
+                            dueTo ? 'font-medium text-slate-800' : 'text-slate-500'
+                          }`}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                        {hasDateFilter ? (
+                          <button
+                            type="button"
+                            onClick={clearDateFilter}
+                            className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                          >
+                            Clear
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={closeDatePopover}
+                          className="rounded-lg bg-teal-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 xl:w-auto xl:min-w-fit xl:flex-1 xl:flex-nowrap">
                 <label
                   htmlFor={assignedToMeId}
-                  className="inline-flex cursor-pointer select-none items-center gap-2 py-1 text-sm text-slate-700 xl:h-10 xl:py-0"
+                  className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1.5 py-1 text-sm text-slate-700 xl:h-10 xl:py-0"
                 >
                   <input
                     id={assignedToMeId}
@@ -742,14 +1030,14 @@ export function TasksPage() {
                   <span className="whitespace-nowrap">Assigned to me</span>
                 </label>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   {hasFilters && (
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className="rounded-md px-1.5 py-1 text-xs font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                      className="whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-medium text-slate-500 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                     >
-                      Clear filters
+                      Clear filters ({activeFilterCount})
                     </button>
                   )}
 
@@ -797,17 +1085,23 @@ export function TasksPage() {
               )}
 
               {list.total === 0 ? (
-                <ListingEmptyState
-                  hasFilters={hasFilters}
-                  emptyIcon={ListTodo}
-                  filteredTitle="No matching tasks"
-                  emptyTitle="No tasks yet"
-                  filteredDescription="No tasks match your current search or filter criteria."
-                  emptyDescription="Create your first task to start tracking work across your projects."
-                  createLabel="New task"
-                  onClearFilters={clearFilters}
-                  onCreate={openCreateModal}
-                />
+                <div
+                  className={`transition-opacity duration-150 ${
+                    tasksQuery.isPlaceholderData ? 'opacity-60' : ''
+                  }`}
+                >
+                  <ListingEmptyState
+                    hasFilters={emptyStateHasFilters}
+                    emptyIcon={ListTodo}
+                    filteredTitle="No matching tasks"
+                    emptyTitle="No tasks yet"
+                    filteredDescription={filteredEmptyDescription}
+                    emptyDescription="Create your first task to start tracking work across your projects."
+                    createLabel="New task"
+                    onClearFilters={clearFilters}
+                    onCreate={openCreateModal}
+                  />
+                </div>
               ) : !list.tasks.length ? (
                 <TasksListSkeleton />
               ) : (
