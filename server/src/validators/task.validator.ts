@@ -9,6 +9,9 @@ const dueDateValue = z
   .transform((value) => new Date(value))
   .refine((date) => !Number.isNaN(date.getTime()), 'Invalid due date');
 
+const dateQueryParam = (field: 'dueFrom' | 'dueTo') =>
+  z.iso.date(`${field} must be a valid date in YYYY-MM-DD format`);
+
 const positiveInteger = z.string().regex(/^\d+$/).transform(Number).pipe(z.int().positive());
 
 export const taskParams = z.object({
@@ -47,10 +50,16 @@ export const listTasksSchema = z
       .transform((value) => value === 'true')
       .optional(),
     assigneeId: objectId('assignee ID').optional(),
+    dueFrom: dateQueryParam('dueFrom').optional(),
+    dueTo: dateQueryParam('dueTo').optional(),
     page: positiveInteger.default(1),
     limit: positiveInteger.pipe(z.number().max(100)).default(20),
   })
-  .refine(({ page, limit }) => Number.isSafeInteger((page - 1) * limit), 'Page offset is too large');
+  .refine(({ page, limit }) => Number.isSafeInteger((page - 1) * limit), 'Page offset is too large')
+  .refine(({ dueFrom, dueTo }) => !dueFrom || !dueTo || dueFrom <= dueTo, {
+    message: 'dueFrom cannot be after dueTo',
+    path: ['dueFrom'],
+  });
 
 export type TaskParams = z.infer<typeof taskParams>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;

@@ -123,8 +123,18 @@ export const createTask = asyncHandler(async (req, res) => {
 
 export const listTasks = asyncHandler(async (req, res) => {
   const callerId = currentUserId(req);
-  const { search, status, priority, projectId, assignedToMe, assigneeId, page, limit } =
-    req.validated?.query as ListTasksInput;
+  const {
+    search,
+    status,
+    priority,
+    projectId,
+    assignedToMe,
+    assigneeId,
+    dueFrom,
+    dueTo,
+    page,
+    limit,
+  } = req.validated?.query as ListTasksInput;
 
   const accessibleProjects = await Project.find(visibleTo(callerId)).select('_id').lean();
   const accessibleProjectIds = accessibleProjects.map((project) => project._id);
@@ -158,12 +168,21 @@ export const listTasks = asyncHandler(async (req, res) => {
     assigneeFilter = requestedAssigneeId;
   }
 
+  const dueDateFilter: { $gte?: Date; $lte?: Date } = {};
+  if (dueFrom) {
+    dueDateFilter.$gte = new Date(`${dueFrom}T00:00:00.000Z`);
+  }
+  if (dueTo) {
+    dueDateFilter.$lte = new Date(`${dueTo}T23:59:59.999Z`);
+  }
+
   const filter = {
     project: projectFilter,
     ...(status && { status }),
     ...(priority && { priority }),
     ...(assigneeFilter && { assignee: assigneeFilter }),
     ...(search && { title: new RegExp(escapeRegExp(search), 'i') }),
+    ...((dueFrom || dueTo) && { dueDate: dueDateFilter }),
   };
 
   const [tasks, total] = await Promise.all([
