@@ -1,13 +1,26 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+export const SIDEBAR_COLLAPSED_KEY = 'taskflow.sidebarCollapsed'
+
+function loadSidebarCollapsed(): boolean {
+  if (typeof window === 'undefined') {
+    return false
+  }
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 export interface UiState {
   sidebarOpen: boolean
-  compactMode: boolean
+  sidebarCollapsed: boolean
 }
 
 const initialState: UiState = {
   sidebarOpen: false,
-  compactMode: false,
+  sidebarCollapsed: loadSidebarCollapsed(),
 }
 
 const uiSlice = createSlice({
@@ -20,14 +33,15 @@ const uiSlice = createSlice({
     setSidebarOpen(state, action: PayloadAction<boolean>) {
       state.sidebarOpen = action.payload
     },
-    toggleCompactMode(state) {
-      state.compactMode = !state.compactMode
-    },
-    setCompactMode(state, action: PayloadAction<boolean>) {
-      state.compactMode = action.payload
+    toggleSidebarCollapsed(state) {
+      state.sidebarCollapsed = !state.sidebarCollapsed
     },
   },
 })
 
-export const { toggleSidebar, setSidebarOpen, toggleCompactMode, setCompactMode } = uiSlice.actions
+export const {
+  toggleSidebar,
+  setSidebarOpen,
+  toggleSidebarCollapsed,
+} = uiSlice.actions
 export default uiSlice.reducer

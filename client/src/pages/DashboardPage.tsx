@@ -17,13 +17,12 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router'
 import { UpcomingDeadlinesCard } from '../components/UpcomingDeadlinesCard'
-import { apiError } from '../lib/api'
+import { apiError, shouldRetryApiQuery } from '../lib/api'
 import {
   dashboardKey,
   formatDashboardDueDate,
   getDashboard,
   isDashboardTaskOverdue,
-  shouldRetryDashboard,
   type DashboardCounts,
 } from '../lib/dashboard'
 import {
@@ -40,7 +39,6 @@ import {
   taskPriorities,
   taskStatuses,
 } from '../lib/tasks'
-import { useAppSelector } from '../store/hooks'
 
 const MAX_ASSIGNED_PREVIEW = 5
 const MAX_UPCOMING_DEADLINES = 5
@@ -88,12 +86,10 @@ function getProjectMemberCount(project: Project): number {
 }
 
 export function DashboardPage() {
-  const compactMode = useAppSelector((state) => state.ui.compactMode)
-
   const dashboardQuery = useQuery({
     queryKey: dashboardKey,
     queryFn: ({ signal }) => getDashboard(signal),
-    retry: shouldRetryDashboard,
+    retry: shouldRetryApiQuery,
   })
 
   const dashboard = dashboardQuery.data
@@ -104,7 +100,7 @@ export function DashboardPage() {
     queryKey: [...projectListKey, 1, '', ''],
     queryFn: ({ signal }) => listProjects(1, '', '', signal),
     enabled: hasProjects,
-    retry: shouldRetryDashboard,
+    retry: shouldRetryApiQuery,
   })
 
   const assignedTasks = dashboard?.assignedTasks.slice(0, MAX_ASSIGNED_PREVIEW) ?? []
@@ -115,7 +111,7 @@ export function DashboardPage() {
   const totalProjects = projectsList?.total ?? counts?.projects ?? 0
 
   return (
-    <div className={`mx-auto w-full max-w-[1280px] ${compactMode ? 'space-y-4' : 'space-y-5'}`}>
+    <div className="mx-auto w-full max-w-[1280px] space-y-5">
       <header className="space-y-0.5">
         <h1 className="text-xl font-semibold tracking-tight text-slate-900">
           Dashboard
@@ -126,22 +122,16 @@ export function DashboardPage() {
       </header>
 
       {dashboardQuery.isPending ? (
-        <div className={compactMode ? 'space-y-4' : 'space-y-5'} aria-busy="true">
+        <div className="space-y-5" aria-busy="true">
           <p role="status" className="sr-only">
             Loading dashboard…
           </p>
 
-          <div
-            className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 ${
-              compactMode ? 'gap-2' : 'gap-2.5'
-            }`}
-          >
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7">
             {SUMMARY_METRICS.map((metric) => (
               <div
                 key={metric.key}
-                className={`rounded-lg border border-slate-200 bg-white motion-safe:animate-pulse ${
-                  compactMode ? 'px-2.5 py-2.5' : 'px-3 py-3'
-                }`}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-3 motion-safe:animate-pulse"
               >
                 <div className="h-3 w-16 rounded bg-slate-100" />
                 <div className="mt-2.5 h-6 w-10 rounded bg-slate-100" />
@@ -149,16 +139,8 @@ export function DashboardPage() {
             ))}
           </div>
 
-          <div
-            className={`grid grid-cols-1 xl:grid-cols-12 xl:items-stretch ${
-              compactMode ? 'gap-4' : 'gap-5'
-            }`}
-          >
-            <div
-              className={`flex min-w-0 flex-col xl:col-span-7 ${
-                compactMode ? 'gap-4' : 'gap-5'
-              }`}
-            >
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-stretch">
+            <div className="flex min-w-0 flex-col gap-5 xl:col-span-7">
               <div className="shrink-0 rounded-lg border border-slate-200 bg-white p-4 motion-safe:animate-pulse sm:p-5">
                 <div className="h-4 w-36 rounded bg-slate-100" />
                 <div className="mt-4 space-y-3">
@@ -251,11 +233,7 @@ export function DashboardPage() {
           )}
 
           <section aria-label="Dashboard summary">
-            <dl
-              className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 ${
-                compactMode ? 'gap-2' : 'gap-2.5'
-              }`}
-            >
+            <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7">
               {SUMMARY_METRICS.map((metric) => {
                 const Icon = metric.icon
                 const value = counts[metric.key]
@@ -265,9 +243,9 @@ export function DashboardPage() {
                   <div
                     key={metric.key}
                     data-count-key={metric.key}
-                    className={`min-w-0 rounded-lg border bg-white ${
-                      compactMode ? 'px-2.5 py-2.5' : 'px-3 py-3'
-                    } ${highlightOverdue ? 'border-red-200' : 'border-slate-200'}`}
+                    className={`min-w-0 rounded-lg border bg-white px-3 py-3 ${
+                      highlightOverdue ? 'border-red-200' : 'border-slate-200'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <dt
@@ -287,9 +265,9 @@ export function DashboardPage() {
                       />
                     </div>
                     <dd
-                      className={`tabular-nums font-semibold leading-none tracking-tight ${
-                        compactMode ? 'mt-1.5 text-xl' : 'mt-2 text-2xl'
-                      } ${highlightOverdue ? 'text-red-700' : 'text-slate-900'}`}
+                      className={`mt-2 text-2xl font-semibold leading-none tracking-tight tabular-nums ${
+                        highlightOverdue ? 'text-red-700' : 'text-slate-900'
+                      }`}
                     >
                       {value}
                     </dd>
@@ -302,9 +280,7 @@ export function DashboardPage() {
           {counts.projects === 0 ? (
             <section
               aria-label="No accessible projects"
-              className={`rounded-lg border border-slate-200 bg-white ${
-                compactMode ? 'p-4' : 'p-5'
-              }`}
+              className="rounded-lg border border-slate-200 bg-white p-5"
             >
               <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 items-start gap-3">
@@ -332,25 +308,13 @@ export function DashboardPage() {
               </div>
             </section>
           ) : (
-            <div
-              className={`grid grid-cols-1 xl:grid-cols-12 xl:items-stretch ${
-                compactMode ? 'gap-4' : 'gap-5'
-              }`}
-            >
-              <div
-                className={`flex min-w-0 flex-col xl:col-span-7 ${
-                  compactMode ? 'gap-4' : 'gap-5'
-                }`}
-              >
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-stretch">
+              <div className="flex min-w-0 flex-col gap-5 xl:col-span-7">
                 <section
                   aria-label="My assigned tasks"
                   className="min-w-0 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white"
                 >
-                  <div
-                    className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 ${
-                      compactMode ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'
-                    }`}
-                  >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
                         My assigned tasks
@@ -371,18 +335,11 @@ export function DashboardPage() {
                   </div>
 
                   {assignedTasks.length === 0 ? (
-                    <p
-                      className={`text-sm text-slate-500 ${
-                        compactMode ? 'px-4 py-5' : 'px-4 py-6 sm:px-5'
-                      }`}
-                    >
+                    <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">
                       No tasks are currently assigned to you.
                     </p>
                   ) : (
-                    <ul
-                      className="divide-y divide-slate-100"
-                      data-compact={compactMode}
-                    >
+                    <ul className="divide-y divide-slate-100">
                       {assignedTasks.map((task) => {
                         const overdue = isDashboardTaskOverdue(task)
 
@@ -391,9 +348,7 @@ export function DashboardPage() {
                             key={task._id}
                             data-task-id={task._id}
                             data-overdue={overdue}
-                            className={`border-slate-100 transition-[background-color] ${
-                              compactMode ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'
-                            } ${
+                            className={`border-slate-100 px-4 py-3 transition-[background-color] sm:px-5 ${
                               overdue
                                 ? 'bg-red-50/35 hover:bg-red-50/55'
                                 : 'hover:bg-slate-50/80'
@@ -415,11 +370,7 @@ export function DashboardPage() {
                                   )}
                                 </div>
 
-                                <div
-                                  className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs ${
-                                    compactMode ? 'mt-0.5' : 'mt-1'
-                                  }`}
-                                >
+                                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                                   <Link
                                     to={`/projects/${task.project._id}`}
                                     className="inline-flex min-w-0 max-w-full items-center gap-1 text-slate-500 transition-colors hover:text-slate-700 hover:underline"
@@ -476,7 +427,6 @@ export function DashboardPage() {
 
                 <UpcomingDeadlinesCard
                   deadlines={upcomingDeadlines}
-                  compactMode={compactMode}
                   className="xl:min-h-fit xl:flex-1 xl:basis-auto xl:shrink-0"
                 />
 
@@ -484,11 +434,7 @@ export function DashboardPage() {
                   aria-label="My projects"
                   className="min-w-0 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white"
                 >
-                  <div
-                    className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 ${
-                      compactMode ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'
-                    }`}
-                  >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
                         My projects
@@ -511,18 +457,14 @@ export function DashboardPage() {
                   {projectsQuery.isPending ? (
                     <p
                       role="status"
-                      className={`text-sm text-slate-500 ${
-                        compactMode ? 'px-4 py-4' : 'px-4 py-5 sm:px-5'
-                      }`}
+                      className="px-4 py-5 text-sm text-slate-500 sm:px-5"
                     >
                       Loading projects…
                     </p>
                   ) : projectsQuery.isError ? (
                     <div
                       role="alert"
-                      className={`flex flex-wrap items-center justify-between gap-3 text-sm text-red-700 ${
-                        compactMode ? 'px-4 py-3' : 'px-4 py-4 sm:px-5'
-                      }`}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-red-700 sm:px-5"
                     >
                       <span className="min-w-0 break-words">
                         Could not load projects: {apiError(projectsQuery.error)}
@@ -537,27 +479,20 @@ export function DashboardPage() {
                       </button>
                     </div>
                   ) : previewProjects.length === 0 ? (
-                    <p
-                      className={`text-sm text-slate-500 ${
-                        compactMode ? 'px-4 py-4' : 'px-4 py-5 sm:px-5'
-                      }`}
-                    >
+                    <p className="px-4 py-5 text-sm text-slate-500 sm:px-5">
                       No accessible projects found.
                     </p>
                   ) : (
                     <>
                       {/* Mobile stacked list */}
-                      <ul
-                        className="divide-y divide-slate-100 sm:hidden"
-                        data-compact={compactMode}
-                      >
+                      <ul className="divide-y divide-slate-100 sm:hidden">
                         {previewProjects.map((project) => {
                           const memberCount = getProjectMemberCount(project)
 
                           return (
                             <li
                               key={project._id}
-                              className={`border-slate-100 ${compactMode ? 'px-4 py-2.5' : 'px-4 py-3'}`}
+                              className="border-slate-100 px-4 py-3"
                             >
                               <div className="flex items-center gap-3">
                                 <span
@@ -601,33 +536,18 @@ export function DashboardPage() {
                         <table className="w-full table-fixed border-collapse text-left">
                           <thead>
                             <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                              <th
-                                scope="col"
-                                className={compactMode ? 'px-4 py-2' : 'px-4 py-2.5 sm:px-5'}
-                              >
+                              <th scope="col" className="px-4 py-2.5 sm:px-5">
                                 Project
                               </th>
-                              <th
-                                scope="col"
-                                className={`w-[96px] whitespace-nowrap ${
-                                  compactMode ? 'px-2.5 py-2' : 'px-3 py-2.5'
-                                }`}
-                              >
+                              <th scope="col" className="w-[96px] whitespace-nowrap px-3 py-2.5">
                                 Status
                               </th>
-                              <th
-                                scope="col"
-                                className={`w-[108px] whitespace-nowrap ${
-                                  compactMode ? 'px-2.5 py-2' : 'px-3 py-2.5'
-                                }`}
-                              >
+                              <th scope="col" className="w-[108px] whitespace-nowrap px-3 py-2.5">
                                 Members
                               </th>
                               <th
                                 scope="col"
-                                className={`w-[116px] whitespace-nowrap text-right ${
-                                  compactMode ? 'px-4 py-2' : 'px-4 py-2.5 sm:px-5'
-                                }`}
+                                className="w-[116px] whitespace-nowrap px-4 py-2.5 text-right sm:px-5"
                               >
                                 Last updated
                               </th>
@@ -642,11 +562,7 @@ export function DashboardPage() {
                                   key={project._id}
                                   className="border-slate-100 transition-[background-color] hover:bg-slate-50/80"
                                 >
-                                  <td
-                                    className={`min-w-0 ${
-                                      compactMode ? 'px-4 py-2' : 'px-4 py-2.5 sm:px-5'
-                                    }`}
-                                  >
+                                  <td className="min-w-0 px-4 py-2.5 sm:px-5">
                                     <div className="flex min-w-0 items-center gap-3">
                                       <span
                                         aria-hidden="true"
@@ -664,7 +580,7 @@ export function DashboardPage() {
                                         >
                                           {project.name}
                                         </Link>
-                                        {!compactMode && project.description && (
+                                        {project.description && (
                                           <p className="mt-0.5 line-clamp-1 break-words [overflow-wrap:anywhere] text-xs text-slate-500">
                                             {project.description}
                                           </p>
@@ -672,22 +588,14 @@ export function DashboardPage() {
                                       </div>
                                     </div>
                                   </td>
-                                  <td
-                                    className={`whitespace-nowrap ${
-                                      compactMode ? 'px-2.5 py-2' : 'px-3 py-2.5'
-                                    }`}
-                                  >
+                                  <td className="whitespace-nowrap px-3 py-2.5">
                                     <span
                                       className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium ${projectStatusBadgeClass(project.status)}`}
                                     >
                                       {projectStatuses[project.status]}
                                     </span>
                                   </td>
-                                  <td
-                                    className={`whitespace-nowrap text-xs text-slate-600 ${
-                                      compactMode ? 'px-2.5 py-2' : 'px-3 py-2.5'
-                                    }`}
-                                  >
+                                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-slate-600">
                                     <span className="inline-flex items-center gap-1.5 tabular-nums">
                                       <Users
                                         aria-hidden="true"
@@ -699,11 +607,7 @@ export function DashboardPage() {
                                       </span>
                                     </span>
                                   </td>
-                                  <td
-                                    className={`whitespace-nowrap text-right text-xs tabular-nums text-slate-500 ${
-                                      compactMode ? 'px-4 py-2' : 'px-4 py-2.5 sm:px-5'
-                                    }`}
-                                  >
+                                  <td className="whitespace-nowrap px-4 py-2.5 text-right text-xs tabular-nums text-slate-500 sm:px-5">
                                     {formatProjectUpdatedAt(project.updatedAt)}
                                   </td>
                                 </tr>
@@ -721,11 +625,7 @@ export function DashboardPage() {
                 aria-label="Recent activity"
                 className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white xl:col-span-5 xl:self-start"
               >
-                  <div
-                    className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 ${
-                      compactMode ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'
-                    }`}
-                  >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
                     <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
                       Recent activity
                     </h2>
@@ -738,23 +638,16 @@ export function DashboardPage() {
                   </div>
 
                   {recentActivity.length === 0 ? (
-                    <p
-                      className={`text-sm text-slate-500 ${
-                        compactMode ? 'px-4 py-5' : 'px-4 py-6 sm:px-5'
-                      }`}
-                    >
+                    <p className="px-4 py-6 text-sm text-slate-500 sm:px-5">
                       No recent activity yet.
                     </p>
                   ) : (
-                    <ol
-                      className="divide-y divide-slate-100"
-                      data-compact={compactMode}
-                    >
+                    <ol className="divide-y divide-slate-100">
                       {recentActivity.map((event, index) => (
                         <li
                           key={`${event.type}-${event.task._id}-${event.createdAt}-${index}`}
                           data-activity-type={event.type}
-                          className={`border-slate-100 ${compactMode ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'}`}
+                          className="border-slate-100 px-4 py-3 sm:px-5"
                         >
                           <div className="flex items-start gap-2.5">
                             <span
@@ -770,11 +663,7 @@ export function DashboardPage() {
 
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-0.5">
-                                <p
-                                  className={`min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-slate-600 ${
-                                    compactMode ? 'text-xs leading-relaxed' : 'text-[13px] leading-snug'
-                                  }`}
-                                >
+                                <p className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-[13px] leading-snug text-slate-600">
                                   <span className="font-medium text-slate-900">
                                     {event.actor.name}
                                   </span>{' '}
@@ -806,20 +695,12 @@ export function DashboardPage() {
                               {event.type === 'comment' ? (
                                 <p
                                   title={event.content}
-                                  className={`line-clamp-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-md border border-slate-200/75 bg-slate-50/75 text-slate-700 ${
-                                    compactMode
-                                      ? 'mt-1.5 px-2.5 py-1.5 text-xs leading-relaxed'
-                                      : 'mt-2 px-3 py-2 text-[13px] leading-relaxed'
-                                  }`}
+                                  className="mt-2 line-clamp-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-md border border-slate-200/75 bg-slate-50/75 px-3 py-2 text-[13px] leading-relaxed text-slate-700"
                                 >
                                   {event.content}
                                 </p>
                               ) : (
-                                <div
-                                  className={`flex flex-wrap items-center gap-1.5 ${
-                                    compactMode ? 'mt-1.5' : 'mt-2'
-                                  }`}
-                                >
+                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                   <span
                                     className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ${statusBadgeClass(event.fromStatus)}`}
                                   >

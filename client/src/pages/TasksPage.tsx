@@ -14,6 +14,7 @@ import {
   User,
   type LucideIcon,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { CreateTaskModal } from '../components/CreateTaskModal'
 import {
@@ -28,7 +29,6 @@ import {
   type StatusTabOption,
 } from '../components/ListingShell'
 import { Pagination } from '../components/Pagination'
-import { useToast } from '../components/Toast'
 import { apiError, shouldRetryApiQuery } from '../lib/api'
 import { dashboardKey } from '../lib/dashboard'
 import { allProjectsKey, listAllProjects } from '../lib/projects'
@@ -138,20 +138,13 @@ function StatusBadge({ status }: { status: TaskStatus }) {
   )
 }
 
-function AssigneeCell({
-  assignee,
-  compactMode,
-}: {
-  assignee: Task['assignee']
-  compactMode: boolean
-}) {
+function AssigneeCell({ assignee }: { assignee: Task['assignee'] }) {
   if (!assignee) {
     return (
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden="true"
-          className={`flex shrink-0 items-center justify-center rounded-md border border-dashed border-slate-200 bg-slate-50 text-slate-400 ${compactMode ? 'h-6 w-6' : 'h-7 w-7'
-            }`}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-dashed border-slate-200 bg-slate-50 text-slate-400"
         >
           <User className="h-3.5 w-3.5" strokeWidth={1.75} />
         </span>
@@ -164,8 +157,7 @@ function AssigneeCell({
     <div className="flex min-w-0 items-center gap-2">
       <span
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-md border border-teal-200/75 bg-teal-50 font-medium tracking-tight text-teal-800 ${compactMode ? 'h-6 w-6 text-[10px]' : 'h-7 w-7 text-[11px]'
-          }`}
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-teal-200/75 bg-teal-50 text-[11px] font-medium tracking-tight text-teal-800"
       >
         {getUserInitials(assignee.name)}
       </span>
@@ -178,16 +170,13 @@ function AssigneeCell({
 
 function TaskTableRow({
   task,
-  compactMode,
   onOpen,
 }: {
   task: Task
-  compactMode: boolean
   onOpen: (taskId: string) => void
 }) {
   const overdue = isTaskOverdue(task)
   const formattedDueDate = formatTaskDueDate(task.dueDate)
-  const cellPy = compactMode ? 'py-2.5' : 'py-3.5'
 
   const handleRowClick = (event: MouseEvent<HTMLTableRowElement>) => {
     const target = event.target as HTMLElement | null
@@ -212,7 +201,7 @@ function TaskTableRow({
       className={`group/row cursor-pointer border-slate-100 transition-[background-color] ${overdue ? 'bg-red-50/25 hover:bg-red-50/45' : 'hover:bg-slate-50/80'
         }`}
     >
-      <td className={`min-w-0 pl-4 pr-3 sm:pl-5 ${cellPy}`}>
+      <td className="min-w-0 py-3.5 pl-4 pr-3 sm:pl-5">
         <div className="min-w-0">
           <Link
             to={`/tasks/${task._id}`}
@@ -236,19 +225,19 @@ function TaskTableRow({
         </div>
       </td>
 
-      <td className={`px-2 xl:px-3 ${cellPy}`}>
-        <AssigneeCell assignee={task.assignee} compactMode={compactMode} />
+      <td className="px-2 py-3.5 xl:px-3">
+        <AssigneeCell assignee={task.assignee} />
       </td>
 
-      <td className={`whitespace-nowrap px-2 xl:px-3 ${cellPy}`}>
+      <td className="whitespace-nowrap px-2 py-3.5 xl:px-3">
         <PriorityBadge priority={task.priority} />
       </td>
 
-      <td className={`whitespace-nowrap px-2 xl:px-3 ${cellPy}`}>
+      <td className="whitespace-nowrap px-2 py-3.5 xl:px-3">
         <StatusBadge status={task.status} />
       </td>
 
-      <td className={`whitespace-nowrap px-2 xl:px-3 ${cellPy}`}>
+      <td className="whitespace-nowrap px-2 py-3.5 xl:px-3">
         <div className="flex flex-col">
           <span
             className={`inline-flex items-center gap-1.5 text-[13px] tabular-nums ${!task.dueDate
@@ -282,7 +271,7 @@ function TaskTableRow({
         </div>
       </td>
 
-      <td className={`pl-1 pr-3 text-right xl:pr-5 ${cellPy}`}>
+      <td className="py-3.5 pl-1 pr-3 text-right xl:pr-5">
         <ChevronRight
           aria-hidden="true"
           strokeWidth={1.75}
@@ -293,7 +282,7 @@ function TaskTableRow({
   )
 }
 
-function TaskMobileCard({ task, compactMode }: { task: Task; compactMode: boolean }) {
+function TaskMobileCard({ task }: { task: Task }) {
   const overdue = isTaskOverdue(task)
   const formattedDueDate = formatTaskDueDate(task.dueDate)
 
@@ -301,8 +290,9 @@ function TaskMobileCard({ task, compactMode }: { task: Task; compactMode: boolea
     <li data-task-id={task._id} data-overdue={overdue} className="border-slate-100">
       <Link
         to={`/tasks/${task._id}`}
-        className={`group block transition-[background-color] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-700 ${compactMode ? 'p-3' : 'p-3.5'
-          } ${overdue ? 'bg-red-50/25 hover:bg-red-50/45' : 'hover:bg-slate-50/80'}`}
+        className={`group block p-3.5 transition-[background-color] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-700 ${
+          overdue ? 'bg-red-50/25 hover:bg-red-50/45' : 'hover:bg-slate-50/80'
+        }`}
       >
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0 flex-1">
@@ -327,7 +317,7 @@ function TaskMobileCard({ task, compactMode }: { task: Task; compactMode: boolea
           />
         </div>
 
-        <div className={`flex flex-wrap items-center gap-1.5 ${compactMode ? 'mt-2' : 'mt-2.5'}`}>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <PriorityBadge priority={task.priority} />
           <StatusBadge status={task.status} />
           {overdue && (
@@ -337,10 +327,7 @@ function TaskMobileCard({ task, compactMode }: { task: Task; compactMode: boolea
           )}
         </div>
 
-        <div
-          className={`flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 text-xs ${compactMode ? 'mt-2.5 pt-2' : 'mt-3 pt-2.5'
-            }`}
-        >
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
           <div className="flex min-w-0 max-w-full items-center gap-1.5">
             {task.assignee ? (
               <>
@@ -395,7 +382,7 @@ function TaskMobileCard({ task, compactMode }: { task: Task; compactMode: boolea
   )
 }
 
-function TasksListSkeleton({ compactMode }: { compactMode: boolean }) {
+function TasksListSkeleton() {
   return (
     <div aria-busy="true">
       <p role="status" className="sr-only">
@@ -404,10 +391,7 @@ function TasksListSkeleton({ compactMode }: { compactMode: boolean }) {
 
       {/* Desktop & tablet table skeleton */}
       <div className="hidden overflow-hidden rounded-lg border border-slate-200/80 md:block">
-        <div
-          className={`grid grid-cols-[minmax(0,1fr)_128px_94px_120px_122px_32px] items-center border-b border-slate-200/80 bg-slate-50/70 text-xs font-medium text-slate-400 xl:grid-cols-[minmax(0,1fr)_180px_120px_144px_154px_44px] ${compactMode ? 'py-2' : 'py-2.5'
-            }`}
-        >
+        <div className="grid grid-cols-[minmax(0,1fr)_128px_94px_120px_122px_32px] items-center border-b border-slate-200/80 bg-slate-50/70 py-2.5 text-xs font-medium text-slate-400 xl:grid-cols-[minmax(0,1fr)_180px_120px_144px_154px_44px]">
           <span className="pl-4 pr-3 sm:pl-5">Task name</span>
           <span className="px-2 xl:px-3">Assignee</span>
           <span className="px-2 xl:px-3">Priority</span>
@@ -419,15 +403,14 @@ function TasksListSkeleton({ compactMode }: { compactMode: boolean }) {
           {Array.from({ length: SKELETON_ROWS }, (_, index) => (
             <div
               key={index}
-              className={`grid grid-cols-[minmax(0,1fr)_128px_94px_120px_122px_32px] items-center motion-safe:animate-pulse xl:grid-cols-[minmax(0,1fr)_180px_120px_144px_154px_44px] ${compactMode ? 'py-2.5' : 'py-3.5'
-                }`}
+              className="grid grid-cols-[minmax(0,1fr)_128px_94px_120px_122px_32px] items-center py-3.5 motion-safe:animate-pulse xl:grid-cols-[minmax(0,1fr)_180px_120px_144px_154px_44px]"
             >
               <div className="space-y-1.5 pl-4 pr-3 sm:pl-5">
                 <div className="h-4 w-48 max-w-full rounded bg-slate-100" />
                 <div className="h-3 w-24 rounded bg-slate-100" />
               </div>
               <div className="flex items-center gap-2 px-2 xl:px-3">
-                <div className={`shrink-0 rounded-md bg-slate-100 ${compactMode ? 'h-6 w-6' : 'h-7 w-7'}`} />
+                <div className="h-7 w-7 shrink-0 rounded-md bg-slate-100" />
                 <div className="h-3.5 w-16 rounded bg-slate-100" />
               </div>
               <div className="px-2 xl:px-3">
@@ -452,7 +435,7 @@ function TasksListSkeleton({ compactMode }: { compactMode: boolean }) {
         {Array.from({ length: 4 }, (_, index) => (
           <div
             key={index}
-            className={`space-y-2.5 motion-safe:animate-pulse ${compactMode ? 'p-3' : 'p-3.5'}`}
+            className="space-y-2.5 p-3.5 motion-safe:animate-pulse"
           >
             <div className="space-y-1.5">
               <div className="h-4 w-3/4 rounded bg-slate-100" />
@@ -509,9 +492,7 @@ export function TasksPage() {
   }
 
   const navigate = useNavigate()
-  const toast = useToast()
   const client = useQueryClient()
-  const compactMode = useAppSelector((state) => state.ui.compactMode)
   const currentUser = useAppSelector((state) => state.auth.user)
 
   const projectsQuery = useQuery({
@@ -577,10 +558,10 @@ export function TasksPage() {
       }
       void client.invalidateQueries({ queryKey: taskListKey })
       void client.invalidateQueries({ queryKey: dashboardKey })
-      toast('success', 'Task created.')
+      toast.success('Task created.')
     },
     onError: (error) => {
-      toast('error', apiError(error))
+      toast.error(apiError(error))
     },
     onSettled: () => {
       createInFlightRef.current = false
@@ -656,17 +637,13 @@ export function TasksPage() {
   }
 
   return (
-    <div
-      className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col ${compactMode ? 'gap-4' : 'gap-5'
-        }`}
-    >
+    <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5">
       <ListingPageHeader
         title="Tasks"
         description="Manage and track tasks across your projects."
         icon={ListTodo}
         actionLabel="New task"
         actionButtonRef={newTaskButtonRef}
-        compactMode={compactMode}
         onAction={openCreateModal}
       />
 
@@ -676,15 +653,11 @@ export function TasksPage() {
           ariaLabel="Filter tasks by status"
           tabs={STATUS_TABS}
           activeValue={status}
-          compactMode={compactMode}
           onChange={handleStatusChange}
         />
 
         {/* Filter toolbar, task listing & pagination */}
-        <div
-          className={`flex min-h-0 flex-1 flex-col ${compactMode ? 'gap-3 p-3.5 sm:p-4' : 'gap-4 p-4 sm:p-5'
-            }`}
-        >
+        <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-5">
           <div aria-label="Filter tasks" className="shrink-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <ListingSearchInput
@@ -804,7 +777,7 @@ export function TasksPage() {
           </div>
 
           {tasksQuery.isPending ? (
-            <TasksListSkeleton compactMode={compactMode} />
+            <TasksListSkeleton />
           ) : tasksQuery.isError && !list ? (
             <ListingLoadError
               title="Could not load tasks"
@@ -826,7 +799,6 @@ export function TasksPage() {
               {list.total === 0 ? (
                 <ListingEmptyState
                   hasFilters={hasFilters}
-                  compactMode={compactMode}
                   emptyIcon={ListTodo}
                   filteredTitle="No matching tasks"
                   emptyTitle="No tasks yet"
@@ -837,7 +809,7 @@ export function TasksPage() {
                   onCreate={openCreateModal}
                 />
               ) : !list.tasks.length ? (
-                <TasksListSkeleton compactMode={compactMode} />
+                <TasksListSkeleton />
               ) : (
                 <>
                   <div
@@ -849,59 +821,46 @@ export function TasksPage() {
                       <table className="w-full table-fixed border-collapse text-left">
                         <thead>
                           <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs font-medium text-slate-500">
-                            <th
-                              scope="col"
-                              className={`pl-4 pr-3 font-medium sm:pl-5 ${compactMode ? 'py-2' : 'py-2.5'
-                                }`}
-                            >
+                            <th scope="col" className="py-2.5 pl-4 pr-3 font-medium sm:pl-5">
                               Task name
                             </th>
                             <th
                               scope="col"
-                              className={`w-[128px] px-2 font-medium xl:w-[180px] xl:px-3 ${compactMode ? 'py-2' : 'py-2.5'
-                                }`}
+                              className="w-[128px] px-2 py-2.5 font-medium xl:w-[180px] xl:px-3"
                             >
                               Assignee
                             </th>
                             <th
                               scope="col"
-                              className={`w-[94px] px-2 font-medium xl:w-[120px] xl:px-3 ${compactMode ? 'py-2' : 'py-2.5'
-                                }`}
+                              className="w-[94px] px-2 py-2.5 font-medium xl:w-[120px] xl:px-3"
                             >
                               Priority
                             </th>
                             <th
                               scope="col"
-                              className={`w-[120px] px-2 font-medium xl:w-[144px] xl:px-3 ${compactMode ? 'py-2' : 'py-2.5'
-                                }`}
+                              className="w-[120px] px-2 py-2.5 font-medium xl:w-[144px] xl:px-3"
                             >
                               Status
                             </th>
                             <th
                               scope="col"
-                              className={`w-[122px] px-2 font-medium xl:w-[154px] xl:px-3 ${compactMode ? 'py-2' : 'py-2.5'
-                                }`}
+                              className="w-[122px] px-2 py-2.5 font-medium xl:w-[154px] xl:px-3"
                             >
                               Due date
                             </th>
                             <th
                               scope="col"
-                              className={`w-[32px] pl-1 pr-3 font-medium xl:w-[44px] xl:pr-5 ${compactMode ? 'py-2' : 'py-2.5'
-                                }`}
+                              className="w-[32px] py-2.5 pl-1 pr-3 font-medium xl:w-[44px] xl:pr-5"
                             >
                               <span className="sr-only">Open task</span>
                             </th>
                           </tr>
                         </thead>
-                        <tbody
-                          data-compact={compactMode}
-                          className="divide-y divide-slate-100 bg-white"
-                        >
+                        <tbody className="divide-y divide-slate-100 bg-white">
                           {list.tasks.map((task) => (
                             <TaskTableRow
                               key={task._id}
                               task={task}
-                              compactMode={compactMode}
                               onOpen={handleOpenTask}
                             />
                           ))}
@@ -909,17 +868,10 @@ export function TasksPage() {
                       </table>
                     </div>
 
-                    {/* Mobile compact cards */}
-                    <ul
-                      data-compact={compactMode}
-                      className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200/80 bg-white md:hidden"
-                    >
+                    {/* Mobile cards */}
+                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200/80 bg-white md:hidden">
                       {list.tasks.map((task) => (
-                        <TaskMobileCard
-                          key={task._id}
-                          task={task}
-                          compactMode={compactMode}
-                        />
+                        <TaskMobileCard key={task._id} task={task} />
                       ))}
                     </ul>
                   </div>

@@ -7,7 +7,6 @@ interface ListingPageHeaderProps {
   icon: LucideIcon
   actionLabel: string
   actionButtonRef?: RefObject<HTMLButtonElement | null>
-  compactMode: boolean
   onAction: () => void
 }
 
@@ -17,7 +16,6 @@ export function ListingPageHeader({
   icon: Icon,
   actionLabel,
   actionButtonRef,
-  compactMode,
   onAction,
 }: ListingPageHeaderProps) {
   return (
@@ -25,10 +23,9 @@ export function ListingPageHeader({
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className={`flex shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-teal-50 text-teal-700 ${compactMode ? 'h-9 w-9' : 'h-10 w-10'
-            }`}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-teal-50 text-teal-700"
         >
-          <Icon className={compactMode ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={1.75} />
+          <Icon className="h-5 w-5" strokeWidth={1.75} />
         </span>
         <div className="min-w-0 space-y-0.5">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
@@ -58,7 +55,6 @@ interface ListingStatusTabsProps<T extends string> {
   ariaLabel: string
   tabs: ReadonlyArray<StatusTabOption<T>>
   activeValue: T
-  compactMode: boolean
   onChange: (value: T) => void
 }
 
@@ -66,7 +62,6 @@ export function ListingStatusTabs<T extends string>({
   ariaLabel,
   tabs,
   activeValue,
-  compactMode,
   onChange,
 }: ListingStatusTabsProps<T>) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -91,10 +86,7 @@ export function ListingStatusTabs<T extends string>({
   }
 
   return (
-    <div
-      className={`shrink-0 overflow-x-auto border-b border-slate-200/80 ${compactMode ? 'px-3.5 sm:px-4' : 'px-4 sm:px-5'
-        }`}
-    >
+    <div className="shrink-0 overflow-x-auto border-b border-slate-200/80 px-4 sm:px-5">
       <div
         role="tablist"
         aria-label={ariaLabel}
@@ -114,11 +106,11 @@ export function ListingStatusTabs<T extends string>({
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.value)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
-              className={`relative shrink-0 whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-700 ${compactMode ? 'py-2.5' : 'py-3.5'
-                } ${isActive
+              className={`relative shrink-0 whitespace-nowrap py-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-700 ${
+                isActive
                   ? 'text-teal-800 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-teal-700 after:content-[""]'
                   : 'text-slate-500 hover:text-slate-800'
-                }`}
+              }`}
             >
               {tab.label}
             </button>
@@ -230,7 +222,6 @@ export function ListingRefreshError({
 
 interface ListingEmptyStateProps {
   hasFilters: boolean
-  compactMode: boolean
   emptyIcon: LucideIcon
   filteredTitle: string
   emptyTitle: string
@@ -243,7 +234,6 @@ interface ListingEmptyStateProps {
 
 export function ListingEmptyState({
   hasFilters,
-  compactMode,
   emptyIcon: EmptyIcon,
   filteredTitle,
   emptyTitle,
@@ -254,10 +244,7 @@ export function ListingEmptyState({
   onCreate,
 }: ListingEmptyStateProps) {
   return (
-    <div
-      className={`rounded-lg border border-slate-200/80 bg-white text-center ${compactMode ? 'px-5 py-9' : 'px-6 py-12'
-        }`}
-    >
+    <div className="rounded-lg border border-slate-200/80 bg-white px-6 py-12 text-center">
       <span
         aria-hidden="true"
         className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl ${hasFilters

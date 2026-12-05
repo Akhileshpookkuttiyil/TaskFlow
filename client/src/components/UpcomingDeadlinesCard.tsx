@@ -8,13 +8,11 @@ import { priorityBadgeClass, taskPriorities } from '../lib/tasks'
 
 interface UpcomingDeadlinesCardProps {
   deadlines: DashboardUpcomingDeadline[]
-  compactMode: boolean
   className?: string
 }
 
 export function UpcomingDeadlinesCard({
   deadlines,
-  compactMode,
   className = '',
 }: UpcomingDeadlinesCardProps) {
   return (
@@ -22,11 +20,7 @@ export function UpcomingDeadlinesCard({
       aria-label="Upcoming deadlines"
       className={`flex min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white ${className}`}
     >
-      <div
-        className={`flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 ${
-          compactMode ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'
-        }`}
-      >
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
         <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
           Upcoming deadlines
         </h2>
@@ -36,30 +30,23 @@ export function UpcomingDeadlinesCard({
       {deadlines.length === 0 ? (
         <div
           data-empty-state="upcoming-deadlines"
-          className={`flex flex-1 flex-col items-center justify-center text-center ${
-            compactMode ? 'px-4 py-6' : 'px-4 py-8 sm:px-5'
-          }`}
+          className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center sm:px-5"
         >
           <span
             aria-hidden="true"
-            className={`flex shrink-0 items-center justify-center rounded-full border border-teal-100 bg-teal-50 text-teal-700 ${
-              compactMode ? 'h-9 w-9' : 'h-10 w-10'
-            }`}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-teal-100 bg-teal-50 text-teal-700"
           >
-            <CalendarCheck
-              className={compactMode ? 'h-[18px] w-[18px]' : 'h-5 w-5'}
-              strokeWidth={1.75}
-            />
+            <CalendarCheck className="h-5 w-5" strokeWidth={1.75} />
           </span>
-          <p className={`font-medium text-slate-900 ${compactMode ? 'mt-2.5 text-sm' : 'mt-3 text-sm'}`}>
+          <p className="mt-3 text-sm font-medium text-slate-900">
             You&apos;re all caught up
           </p>
-          <p className={`text-slate-500 ${compactMode ? 'mt-0.5 text-xs' : 'mt-1 text-xs'}`}>
+          <p className="mt-1 text-xs text-slate-500">
             No upcoming task deadlines.
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100" data-compact={compactMode}>
+        <ul className="divide-y divide-slate-100">
           {deadlines.map((task) => {
             const deadline = formatUpcomingDeadline(task.dueDate)
 
@@ -71,9 +58,7 @@ export function UpcomingDeadlinesCard({
               >
                 <Link
                   to={`/tasks/${task._id}`}
-                  className={`group block transition-[background-color] hover:bg-slate-50/80 focus-visible:bg-slate-50/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700 ${
-                    compactMode ? 'px-4 py-2.5' : 'px-4 py-3 sm:px-5'
-                  }`}
+                  className="group block px-4 py-3 transition-[background-color] hover:bg-slate-50/80 focus-visible:bg-slate-50/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700 sm:px-5"
                 >
                   <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-center sm:gap-3">
                     <div className="min-w-0 flex-1">
@@ -81,11 +66,7 @@ export function UpcomingDeadlinesCard({
                         {task.title}
                       </p>
 
-                      <div
-                        className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 ${
-                          compactMode ? 'mt-0.5' : 'mt-1'
-                        }`}
-                      >
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
                         <span className="inline-flex min-w-0 max-w-full items-center gap-1">
                           <Folder
                             aria-hidden="true"

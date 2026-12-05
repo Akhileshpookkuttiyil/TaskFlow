@@ -17,14 +17,14 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { useToast } from '../components/Toast'
 import { api, TOKEN_KEY } from '../lib/api'
 import { queryClient } from '../lib/queryClient'
 import { lockBodyScroll } from '../lib/scrollLock'
 import { setAnonymous } from '../store/authSlice'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
-import { setSidebarOpen, toggleCompactMode, toggleSidebar } from '../store/uiSlice'
+import { setSidebarOpen, toggleSidebar, toggleSidebarCollapsed } from '../store/uiSlice'
 
 interface NavItem {
   to: string
@@ -64,12 +64,12 @@ export function AppLayout() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const location = useLocation()
-  const toast = useToast()
   const user = useAppSelector((state) => state.auth.user)
   const sidebarOpen = useAppSelector((state) => state.ui.sidebarOpen)
-  const compactMode = useAppSelector((state) => state.ui.compactMode)
+  const sidebarCollapsed = useAppSelector((state) => state.ui.sidebarCollapsed)
 
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const sidebarId = useId()
   const accountMenuId = useId()
   const accountMenuContainerRef = useRef<HTMLDivElement>(null)
   const accountButtonRef = useRef<HTMLButtonElement>(null)
@@ -83,11 +83,12 @@ export function AppLayout() {
     onSettled: () => {
       logoutInFlightRef.current = false
       localStorage.removeItem(TOKEN_KEY)
+      void queryClient.cancelQueries()
       queryClient.clear()
       dispatch(setSidebarOpen(false))
       navigate('/', { replace: true })
       dispatch(setAnonymous())
-      toast('success', 'Logged out.')
+      toast.success('Logged out.')
     },
   })
 
@@ -274,18 +275,31 @@ export function AppLayout() {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[220px] shrink-0 flex-col border-r border-slate-200 bg-white transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 lg:visible ${
+        id={sidebarId}
+        className={`fixed inset-y-0 left-0 z-40 flex w-[220px] shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white transition-[transform,visibility,width] duration-200 ease-in-out lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 lg:visible ${
           sidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
-        }`}
+        } ${sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-[220px]'}`}
       >
-        <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-slate-200/90 px-4">
+        <div
+          className={`flex h-[60px] shrink-0 items-center justify-between overflow-hidden border-b border-slate-200/90 transition-[padding] duration-200 ease-in-out ${
+            sidebarCollapsed ? 'px-4 lg:px-[24.5px]' : 'px-4'
+          }`}
+        >
           <Link
             to="/dashboard"
+            aria-label="TaskFlow"
+            title={sidebarCollapsed ? 'TaskFlow' : undefined}
             onClick={closeSidebar}
-            className="inline-flex items-center gap-2 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="inline-flex min-w-0 items-center whitespace-nowrap rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
             <WorkspaceBrandMark />
-            <span className="text-[16px] font-semibold tracking-[-0.02em] text-slate-900">
+            <span
+              className={`ml-2 overflow-hidden whitespace-nowrap text-[16px] font-semibold tracking-[-0.02em] text-slate-900 transition-[max-width,opacity,margin] duration-200 ease-in-out ${
+                sidebarCollapsed
+                  ? 'max-w-[140px] opacity-100 lg:ml-0 lg:max-w-0 lg:opacity-0'
+                  : 'max-w-[140px] opacity-100'
+              }`}
+            >
               TaskFlow
             </span>
           </Link>
@@ -305,7 +319,7 @@ export function AppLayout() {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Primary">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3" aria-label="Primary">
           <div className="space-y-0.5">
             {primaryNavItems.map((item) => {
               const Icon = item.icon
@@ -314,9 +328,13 @@ export function AppLayout() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  aria-label={item.label}
                   onClick={closeSidebar}
                   className={({ isActive }) =>
-                    `group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+                    `group flex h-9 items-center overflow-hidden whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,padding] duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+                      sidebarCollapsed ? 'px-2.5 lg:px-[15.5px]' : 'px-2.5'
+                    } ${
                       isActive
                         ? 'bg-teal-50 text-teal-800'
                         : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
@@ -334,7 +352,15 @@ export function AppLayout() {
                             : 'text-slate-400 group-hover:text-slate-600'
                         }`}
                       />
-                      <span className="truncate">{item.label}</span>
+                      <span
+                        className={`ml-2.5 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 ease-in-out ${
+                          sidebarCollapsed
+                            ? 'max-w-[140px] opacity-100 lg:ml-0 lg:max-w-0 lg:opacity-0'
+                            : 'max-w-[140px] opacity-100'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
                     </>
                   )}
                 </NavLink>
@@ -343,10 +369,21 @@ export function AppLayout() {
           </div>
         </nav>
 
-        <div className="shrink-0 border-t border-slate-200/80 px-4 py-3.5">
-          <div className="flex items-center gap-2">
+        <div
+          title={sidebarCollapsed ? 'TaskFlow' : undefined}
+          className={`shrink-0 overflow-hidden border-t border-slate-200/80 py-3.5 transition-[padding] duration-200 ease-in-out ${
+            sidebarCollapsed ? 'px-4 lg:px-[26.5px]' : 'px-4'
+          }`}
+        >
+          <div className="flex items-center whitespace-nowrap">
             <WorkspaceBrandMark className="h-[15px] w-[18px]" />
-            <span className="text-sm font-medium tracking-[-0.015em] text-slate-600">
+            <span
+              className={`ml-2 overflow-hidden whitespace-nowrap text-sm font-medium tracking-[-0.015em] text-slate-600 transition-[max-width,opacity,margin] duration-200 ease-in-out ${
+                sidebarCollapsed
+                  ? 'max-w-[120px] opacity-100 lg:ml-0 lg:max-w-0 lg:opacity-0'
+                  : 'max-w-[120px] opacity-100'
+              }`}
+            >
               TaskFlow
             </span>
           </div>
@@ -361,141 +398,116 @@ export function AppLayout() {
               type="button"
               aria-label="Toggle sidebar"
               aria-expanded={sidebarOpen}
+              aria-controls={sidebarId}
               onClick={() => {
                 setAccountMenuOpen(false)
                 dispatch(toggleSidebar())
               }}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 lg:hidden"
             >
-              <Menu className="h-4 w-4" strokeWidth={1.75} />
+              <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls={sidebarId}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              onClick={() => dispatch(toggleSidebarCollapsed())}
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 lg:inline-flex"
+            >
+              <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
             <span className="truncate text-sm font-medium text-slate-600">Workspace</span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={compactMode}
-              aria-label="Compact mode"
-              title="Toggle compact mode"
-              onClick={() => dispatch(toggleCompactMode())}
-              className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
-                compactMode
-                  ? 'border-teal-700/35 bg-teal-50/75 text-teal-800'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              <span>Compact</span>
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                  compactMode ? 'bg-teal-700' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
-                    compactMode ? 'translate-x-3.5' : 'translate-x-0.5'
-                  }`}
-                />
-              </span>
-            </button>
-
             {user && (
-              <>
-                <span aria-hidden="true" className="hidden h-5 w-px bg-slate-200 sm:block" />
-                <div ref={accountMenuContainerRef} className="relative">
-                  <button
-                    ref={accountButtonRef}
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={accountMenuOpen}
-                    aria-controls={accountMenuOpen ? accountMenuId : undefined}
-                    onClick={handleAccountTriggerClick}
-                    onKeyDown={handleAccountTriggerKeyDown}
-                    className={`group flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:gap-2.5 sm:px-2 ${
-                      accountMenuOpen ? 'bg-slate-100/80' : 'hover:bg-slate-100/70'
-                    }`}
+              <div ref={accountMenuContainerRef} className="relative">
+                <button
+                  ref={accountButtonRef}
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={accountMenuOpen}
+                  aria-controls={accountMenuOpen ? accountMenuId : undefined}
+                  onClick={handleAccountTriggerClick}
+                  onKeyDown={handleAccountTriggerKeyDown}
+                  className={`group flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:gap-2.5 sm:px-2 ${
+                    accountMenuOpen ? 'bg-slate-100/80' : 'hover:bg-slate-100/70'
+                  }`}
+                >
+                  <span className="sr-only sm:hidden">Account menu for {user.name}</span>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-teal-200/80 bg-teal-50 text-xs font-medium tracking-tight text-teal-800"
                   >
-                    <span className="sr-only sm:hidden">Account menu for {user.name}</span>
-                    <span
-                      aria-hidden="true"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-teal-200/80 bg-teal-50 text-xs font-medium tracking-tight text-teal-800"
-                    >
-                      {getUserInitials(user.name)}
+                    {getUserInitials(user.name)}
+                  </span>
+                  <span className="hidden min-w-0 text-left sm:block">
+                    <span className="block max-w-[150px] truncate text-sm font-medium leading-tight text-slate-900 lg:max-w-[190px]">
+                      {user.name}
                     </span>
-                    <span className="hidden min-w-0 text-left sm:block">
-                      <span className="block max-w-[150px] truncate text-sm font-medium leading-tight text-slate-900 lg:max-w-[190px]">
-                        {user.name}
-                      </span>
-                      <span className="block max-w-[150px] truncate text-xs leading-tight text-slate-500 lg:max-w-[190px]">
-                        {user.email}
-                      </span>
+                    <span className="block max-w-[150px] truncate text-xs leading-tight text-slate-500 lg:max-w-[190px]">
+                      {user.email}
                     </span>
-                    <ChevronDown
-                      aria-hidden="true"
-                      strokeWidth={1.75}
-                      className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
-                        accountMenuOpen
-                          ? 'rotate-180 text-slate-600'
-                          : 'text-slate-400 group-hover:text-slate-600'
-                      }`}
-                    />
-                  </button>
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                    className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                      accountMenuOpen
+                        ? 'rotate-180 text-slate-600'
+                        : 'text-slate-400 group-hover:text-slate-600'
+                    }`}
+                  />
+                </button>
 
-                  {accountMenuOpen && (
-                    <div
-                      id={accountMenuId}
-                      role="menu"
-                      aria-label="Account menu"
-                      onKeyDown={handleAccountMenuKeyDown}
-                      className="absolute right-0 top-full z-30 mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
+                {accountMenuOpen && (
+                  <div
+                    id={accountMenuId}
+                    role="menu"
+                    aria-label="Account menu"
+                    onKeyDown={handleAccountMenuKeyDown}
+                    className="absolute right-0 top-full z-30 mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
+                  >
+                    <Link
+                      ref={profileMenuItemRef}
+                      to="/profile"
+                      role="menuitem"
+                      onClick={handleProfileClick}
+                      className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus:bg-slate-100/80 focus:text-slate-900 focus:outline-none"
                     >
-                      <Link
-                        ref={profileMenuItemRef}
-                        to="/profile"
-                        role="menuitem"
-                        onClick={handleProfileClick}
-                        className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus:bg-slate-100/80 focus:text-slate-900 focus:outline-none"
-                      >
-                        <User
-                          aria-hidden="true"
-                          strokeWidth={1.75}
-                          className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-600 group-focus:text-slate-600"
-                        />
-                        <span>Profile</span>
-                      </Link>
+                      <User
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-600 group-focus:text-slate-600"
+                      />
+                      <span>Profile</span>
+                    </Link>
 
-                      <button
-                        ref={logoutMenuItemRef}
-                        type="button"
-                        role="menuitem"
-                        disabled={logoutMutation.isPending}
-                        onClick={handleLogoutClick}
-                        className="group mt-0.5 flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus:bg-slate-100/80 focus:text-slate-900 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <LogOut
-                          aria-hidden="true"
-                          strokeWidth={1.75}
-                          className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-600 group-focus:text-slate-600"
-                        />
-                        <span>{logoutMutation.isPending ? 'Logging out…' : 'Logout'}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </>
+                    <button
+                      ref={logoutMenuItemRef}
+                      type="button"
+                      role="menuitem"
+                      disabled={logoutMutation.isPending}
+                      onClick={handleLogoutClick}
+                      className="group mt-0.5 flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus:bg-slate-100/80 focus:text-slate-900 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <LogOut
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-600 group-focus:text-slate-600"
+                      />
+                      <span>{logoutMutation.isPending ? 'Logging out…' : 'Logout'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </header>
 
-        <main
-          className={`flex min-w-0 flex-1 flex-col ${
-            compactMode
-              ? 'px-4 py-4 sm:px-5 lg:px-6 lg:py-5'
-              : 'px-4 py-5 sm:px-6 lg:px-7 lg:py-6'
-          }`}
-        >
+        <main className="flex min-w-0 flex-1 flex-col px-4 py-5 sm:px-6 lg:px-7 lg:py-6">
           <Outlet />
         </main>
       </div>
