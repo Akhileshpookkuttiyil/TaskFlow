@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   useState,
+  type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
@@ -13,11 +14,18 @@ import {
   Calendar,
   ChevronDown,
   ChevronRight,
+  Download,
+  File,
+  FileSpreadsheet,
+  FileText,
   Folder,
+  Image as ImageIcon,
   ListTodo,
   MoreHorizontal,
+  Paperclip,
   Pencil,
   Trash2,
+  Upload,
   User,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -28,9 +36,14 @@ import { apiError, shouldRetryApiQuery } from '../lib/api'
 import { dashboardKey } from '../lib/dashboard'
 import { detailKey as projectDetailKey, getProject } from '../lib/projects'
 import {
+  ALLOWED_ATTACHMENT_ACCEPT,
+  MAX_ATTACHMENT_SIZE,
   createTaskComment,
   deleteTask,
+  deleteTaskAttachment,
+  downloadTaskAttachment,
   formatCommentTimestamp,
+  formatFileSize,
   formatTaskDueDate,
   getTask,
   isTaskOverdue,
@@ -44,6 +57,8 @@ import {
   taskStatuses,
   updateTask,
   updateTaskStatus,
+  uploadTaskAttachment,
+  type TaskAttachment,
   type TaskComment,
   type TaskPriority,
   type TaskStatus,
@@ -188,6 +203,207 @@ function PriorityIndicator({ priority }: { priority: TaskPriority }) {
   )
 }
 
+function AttachmentFileIcon({ mimeType }: { mimeType: string }) {
+  const className = 'h-4 w-4 shrink-0 text-slate-500'
+  if (mimeType.startsWith('image/')) {
+    return <ImageIcon aria-hidden="true" strokeWidth={1.75} className={className} />
+  }
+  if (
+    mimeType.includes('spreadsheet') ||
+    mimeType.includes('excel') ||
+    mimeType.includes('csv')
+  ) {
+    return <FileSpreadsheet aria-hidden="true" strokeWidth={1.75} className={className} />
+  }
+  if (
+    mimeType === 'application/pdf' ||
+    mimeType.startsWith('text/') ||
+    mimeType.includes('word')
+  ) {
+    return <FileText aria-hidden="true" strokeWidth={1.75} className={className} />
+  }
+  return <File aria-hidden="true" strokeWidth={1.75} className={className} />
+}
+
+interface TaskAttachmentsCardProps {
+  attachments: TaskAttachment[]
+  canUpload: boolean
+  canDeleteAttachment: (attachment: TaskAttachment) => boolean
+  uploading: boolean
+  uploadError: string | null
+  downloadingId: string | null
+  deletingId: string | null
+  disabled: boolean
+  onSelectFile: (file: File) => void
+  onDownload: (attachment: TaskAttachment) => void
+  onDelete: (attachment: TaskAttachment) => void
+}
+
+function TaskAttachmentsCard({
+  attachments,
+  canUpload,
+  canDeleteAttachment,
+  uploading,
+  uploadError,
+  downloadingId,
+  deletingId,
+  disabled,
+  onSelectFile,
+  onDownload,
+  onDelete,
+}: TaskAttachmentsCardProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) {
+      onSelectFile(file)
+    }
+  }
+
+  return (
+    <section
+      aria-label="Attachments"
+      className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-baseline gap-1.5 text-base font-semibold tracking-tight text-slate-900">
+          <span>Attachments</span>
+          <span className="text-sm font-normal tabular-nums text-slate-500">
+            ({attachments.length})
+          </span>
+        </h2>
+
+        {canUpload && (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ALLOWED_ATTACHMENT_ACCEPT}
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              disabled={uploading || disabled}
+              aria-busy={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Upload
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="h-3.5 w-3.5 shrink-0 text-slate-500"
+              />
+              <span>{uploading ? 'Uploading…' : 'Upload file'}</span>
+            </button>
+          </>
+        )}
+      </div>
+
+      {uploadError && (
+        <div
+          role="alert"
+          className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50/75 px-3.5 py-2 text-xs text-red-800"
+        >
+          <AlertCircle
+            aria-hidden="true"
+            strokeWidth={1.75}
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600"
+          />
+          <span className="min-w-0 break-words">{uploadError}</span>
+        </div>
+      )}
+
+      <div className="mt-4">
+        {attachments.length > 0 ? (
+          <ul className="divide-y divide-slate-100">
+            {attachments.map((attachment) => {
+              const isDownloading = downloadingId === attachment._id
+              const isDeleting = deletingId === attachment._id
+              const rowBusy = isDownloading || isDeleting || disabled
+
+              return (
+                <li
+                  key={attachment._id}
+                  className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50">
+                      <AttachmentFileIcon mimeType={attachment.mimeType} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        title={attachment.originalName}
+                        className="truncate text-sm font-medium leading-snug text-slate-900"
+                      >
+                        {attachment.originalName}
+                      </p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs leading-snug tabular-nums text-slate-500">
+                        <span>{formatFileSize(attachment.size)}</span>
+                        <span aria-hidden="true" className="text-slate-300">
+                          ·
+                        </span>
+                        <time dateTime={attachment.uploadedAt}>
+                          {formatCommentTimestamp(attachment.uploadedAt)}
+                        </time>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+                    <button
+                      type="button"
+                      disabled={rowBusy}
+                      aria-busy={isDownloading}
+                      onClick={() => onDownload(attachment)}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Download
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="h-3.5 w-3.5 shrink-0 text-slate-500"
+                      />
+                      <span>{isDownloading ? 'Downloading…' : 'Download'}</span>
+                    </button>
+
+                    {canDeleteAttachment(attachment) && (
+                      <button
+                        type="button"
+                        disabled={rowBusy}
+                        aria-busy={isDeleting}
+                        onClick={() => onDelete(attachment)}
+                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Trash2
+                          aria-hidden="true"
+                          strokeWidth={1.75}
+                          className="h-3.5 w-3.5 shrink-0"
+                        />
+                        <span>{isDeleting ? 'Deleting…' : 'Delete'}</span>
+                      </button>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-slate-200/90 bg-slate-50/50 px-4 py-4 text-sm text-slate-400">
+            <Paperclip
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="h-4 w-4 shrink-0 text-slate-400"
+            />
+            <span>No attachments yet.</span>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function TaskDetailSkeleton() {
   return (
     <div aria-busy="true" className="space-y-5">
@@ -323,6 +539,9 @@ function TaskDetail({ id }: { id: string }) {
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false)
   const [commentDraft, setCommentDraft] = useState('')
   const [commentValidationError, setCommentValidationError] = useState<string | null>(null)
+  const [attachmentUploadError, setAttachmentUploadError] = useState<string | null>(null)
+  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string | null>(null)
+  const [deletingAttachmentId, setDeletingAttachmentId] = useState<string | null>(null)
 
   const deletedRef = useRef(false)
   const commentSubmittingRef = useRef(false)
@@ -506,6 +725,72 @@ function TaskDetail({ id }: { id: string }) {
     },
   })
 
+  const uploadAttachmentMutation = useMutation({
+    mutationFn: (file: File) => uploadTaskAttachment(id, file),
+    onError: (error) => {
+      setAttachmentUploadError(apiError(error))
+    },
+    onSuccess: () => {
+      setAttachmentUploadError(null)
+      toast.success('File uploaded.')
+      if (!deletedRef.current) {
+        void client.invalidateQueries({ queryKey: taskDetailKey(id) })
+      }
+    },
+  })
+
+  const deleteAttachmentMutation = useMutation({
+    mutationFn: (attachmentId: string) => deleteTaskAttachment(id, attachmentId),
+    onError,
+    onSuccess: () => {
+      toast.success('Attachment deleted.')
+      if (!deletedRef.current) {
+        void client.invalidateQueries({ queryKey: taskDetailKey(id) })
+      }
+    },
+    onSettled: () => {
+      setDeletingAttachmentId(null)
+    },
+  })
+
+  const handleUploadAttachment = (file: File) => {
+    if (deletedRef.current || uploadAttachmentMutation.isPending || removeMutation.isPending) {
+      return
+    }
+    if (file.size > MAX_ATTACHMENT_SIZE) {
+      setAttachmentUploadError('File size must be 5 MB or less')
+      return
+    }
+    setAttachmentUploadError(null)
+    uploadAttachmentMutation.mutate(file)
+  }
+
+  const handleDownloadAttachment = async (attachment: TaskAttachment) => {
+    if (downloadingAttachmentId || deletedRef.current) {
+      return
+    }
+    setDownloadingAttachmentId(attachment._id)
+    try {
+      await downloadTaskAttachment(id, attachment._id, attachment.originalName)
+    } catch (error) {
+      onError(error)
+    } finally {
+      setDownloadingAttachmentId(null)
+    }
+  }
+
+  const handleDeleteAttachment = (attachment: TaskAttachment) => {
+    if (
+      deletedRef.current ||
+      deleteAttachmentMutation.isPending ||
+      removeMutation.isPending
+    ) {
+      return
+    }
+    setDeletingAttachmentId(attachment._id)
+    deleteAttachmentMutation.mutate(attachment._id)
+  }
+
   const removeMutation = useMutation({
     mutationFn: () => deleteTask(id),
     onError: (error) => {
@@ -554,6 +839,10 @@ function TaskDetail({ id }: { id: string }) {
   const canEditAll = permissionsReady && (isOwner || isCreator)
   const canDelete = permissionsReady && isOwner
   const canUpdateStatus = permissionsReady && (canEditAll || isCurrentAssignee)
+  const canUploadAttachments = canUpdateStatus
+  const canDeleteAttachment = (attachment: TaskAttachment) =>
+    canUploadAttachments ||
+    Boolean(permissionsReady && currentUserId && attachment.uploadedBy?._id === currentUserId)
 
   const overdue = task ? isTaskOverdue(task) : false
   const activeStatus: TaskStatus =
@@ -851,7 +1140,9 @@ function TaskDetail({ id }: { id: string }) {
                               editMutation.isPending ||
                               statusMutation.isPending ||
                               removeMutation.isPending ||
-                              createCommentMutation.isPending
+                              createCommentMutation.isPending ||
+                              uploadAttachmentMutation.isPending ||
+                              deleteAttachmentMutation.isPending
                             }
                             onClick={() => {
                               setActionsMenuOpen(false)
@@ -1065,6 +1356,21 @@ function TaskDetail({ id }: { id: string }) {
                   </p>
                 )}
               </section>
+
+              {/* Attachments Card */}
+              <TaskAttachmentsCard
+                attachments={task.attachments ?? []}
+                canUpload={canUploadAttachments}
+                canDeleteAttachment={canDeleteAttachment}
+                uploading={uploadAttachmentMutation.isPending}
+                uploadError={attachmentUploadError}
+                downloadingId={downloadingAttachmentId}
+                deletingId={deletingAttachmentId}
+                disabled={removeMutation.isPending}
+                onSelectFile={handleUploadAttachment}
+                onDownload={(attachment) => void handleDownloadAttachment(attachment)}
+                onDelete={handleDeleteAttachment}
+              />
 
               {/* Comments Card */}
               <section

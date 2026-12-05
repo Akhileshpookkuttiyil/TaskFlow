@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { api, type ApiSuccessResponse } from './api'
 import type { ProjectDetail } from './projects'
 
@@ -32,6 +33,16 @@ export interface TaskUserRef {
   email: string
 }
 
+export interface TaskAttachment {
+  _id: string
+  filename: string
+  originalName: string
+  mimeType: string
+  size: number
+  uploadedBy: TaskUserRef | null
+  uploadedAt: string
+}
+
 export interface Task {
   _id: string
   title: string
@@ -42,6 +53,7 @@ export interface Task {
   priority: TaskPriority
   status: TaskStatus
   dueDate: string | null
+  attachments?: TaskAttachment[]
   createdAt: string
   updatedAt: string
 }
@@ -154,6 +166,74 @@ export async function updateTaskStatus(id: string, status: TaskStatus) {
 }
 
 export const deleteTask = (id: string) => api.delete(`/tasks/${id}`)
+
+export const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024
+export const ALLOWED_ATTACHMENT_ACCEPT =
+  '.pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx'
+
+export async function uploadTaskAttachment(taskId: string, file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await api.post<ApiSuccessResponse<{ attachment: TaskAttachment }>>(
+    `/tasks/${taskId}/attachments`,
+    formData,
+    { timeout: 30000 },
+  )
+  return data.data.attachment
+}
+
+export async function downloadTaskAttachment(
+  taskId: string,
+  attachmentId: string,
+  originalName: string,
+) {
+  try {
+    const response = await api.get<Blob>(
+      `/tasks/${taskId}/attachments/${attachmentId}/download`,
+      { responseType: 'blob', timeout: 30000 },
+    )
+    const blobUrl = URL.createObjectURL(response.data)
+    try {
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.download = originalName
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+    }
+  } catch (error) {
+    let serverMessage: string | undefined
+    if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+      try {
+        const parsed = JSON.parse(await error.response.data.text()) as {
+          error?: { message?: string }
+        }
+        serverMessage = parsed.error?.message
+      } catch {
+        // Non-JSON blob error; fall back to original error
+      }
+    }
+    if (serverMessage) {
+      throw new Error(serverMessage)
+    }
+    throw error
+  }
+}
+
+export const deleteTaskAttachment = (taskId: string, attachmentId: string) =>
+  api.delete(`/tasks/${taskId}/attachments/${attachmentId}`)
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
 
 export async function listTaskComments(id: string, signal?: AbortSignal) {
   const { data } = await api.get<ApiSuccessResponse<{ comments: TaskComment[] }>>(
