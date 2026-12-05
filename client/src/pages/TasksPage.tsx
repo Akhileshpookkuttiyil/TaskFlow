@@ -10,6 +10,7 @@ import {
   Clock,
   Flag,
   Folder,
+  ListChecks,
   ListTodo,
   User,
   type LucideIcon,
@@ -237,26 +238,34 @@ function TaskTableRow({
         }`}
     >
       <td className="min-w-0 py-3.5 pl-4 pr-3 sm:pl-5">
-        <div className="min-w-0">
-          <Link
-            to={`/tasks/${task._id}`}
-            title={task.title}
-            className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover/row:text-teal-800 hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border border-teal-200/75 bg-teal-50 text-teal-700 lg:flex"
           >
-            {task.title}
-          </Link>
-          {task.project && (
-            <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-              <Folder
-                aria-hidden="true"
-                strokeWidth={1.75}
-                className="h-3.5 w-3.5 shrink-0 text-slate-400"
-              />
-              <span title={task.project.name} className="truncate">
-                {task.project.name}
-              </span>
-            </p>
-          )}
+            <ListChecks className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <Link
+              to={`/tasks/${task._id}`}
+              title={task.title}
+              className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover/row:text-teal-800 hover:text-teal-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              {task.title}
+            </Link>
+            {task.project && (
+              <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                <Folder
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                />
+                <span title={task.project.name} className="truncate">
+                  {task.project.name}
+                </span>
+              </p>
+            )}
+          </div>
         </div>
       </td>
 
@@ -330,20 +339,28 @@ function TaskMobileCard({ task }: { task: Task }) {
         }`}
       >
         <div className="flex items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1">
-            <span className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover:text-teal-800">
-              {task.title}
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-teal-200/75 bg-teal-50 text-teal-700"
+            >
+              <ListChecks className="h-3.5 w-3.5" strokeWidth={1.75} />
             </span>
-            {task.project && (
-              <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-                <Folder
-                  aria-hidden="true"
-                  strokeWidth={1.75}
-                  className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                />
-                <span className="truncate">{task.project.name}</span>
-              </p>
-            )}
+            <div className="min-w-0 flex-1">
+              <span className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-slate-900 transition-colors group-hover:text-teal-800">
+                {task.title}
+              </span>
+              {task.project && (
+                <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                  <Folder
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                    className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                  />
+                  <span className="truncate">{task.project.name}</span>
+                </p>
+              )}
+            </div>
           </div>
           <ChevronRight
             aria-hidden="true"
@@ -440,9 +457,12 @@ function TasksListSkeleton() {
               key={index}
               className="grid grid-cols-[minmax(0,1fr)_128px_94px_120px_122px_32px] items-center py-3.5 motion-safe:animate-pulse xl:grid-cols-[minmax(0,1fr)_180px_120px_144px_154px_44px]"
             >
-              <div className="space-y-1.5 pl-4 pr-3 sm:pl-5">
-                <div className="h-4 w-48 max-w-full rounded bg-slate-100" />
-                <div className="h-3 w-24 rounded bg-slate-100" />
+              <div className="flex items-center gap-2.5 pl-4 pr-3 sm:pl-5">
+                <div className="hidden h-7 w-7 shrink-0 rounded-md bg-slate-100 lg:block" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="h-4 w-48 max-w-full rounded bg-slate-100" />
+                  <div className="h-3 w-24 max-w-full rounded bg-slate-100" />
+                </div>
               </div>
               <div className="flex items-center gap-2 px-2 xl:px-3">
                 <div className="h-7 w-7 shrink-0 rounded-md bg-slate-100" />
@@ -472,9 +492,12 @@ function TasksListSkeleton() {
             key={index}
             className="space-y-2.5 p-3.5 motion-safe:animate-pulse"
           >
-            <div className="space-y-1.5">
-              <div className="h-4 w-3/4 rounded bg-slate-100" />
-              <div className="h-3 w-24 rounded bg-slate-100" />
+            <div className="flex items-center gap-2.5">
+              <div className="h-7 w-7 shrink-0 rounded-md bg-slate-100" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="h-4 w-3/4 rounded bg-slate-100" />
+                <div className="h-3 w-24 rounded bg-slate-100" />
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <div className="h-5 w-16 rounded-md bg-slate-100" />
