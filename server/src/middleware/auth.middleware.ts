@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { User } from '../models/User';
 import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
-import { verifyToken } from '../utils/jwt';
+import { verifyAccessToken } from '../utils/jwt';
 
 export const protect = asyncHandler(
   async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
@@ -21,7 +21,7 @@ export const protect = asyncHandler(
 
     let decoded;
     try {
-      decoded = verifyToken(token);
+      decoded = verifyAccessToken(token);
     } catch {
       throw new ApiError(401, 'UNAUTHORIZED', 'Not authorized, invalid or expired token');
     }

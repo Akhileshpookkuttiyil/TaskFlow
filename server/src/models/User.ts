@@ -6,6 +6,7 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password: string;
+  refreshTokenHash?: string | null;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -35,6 +36,11 @@ const userSchema = new Schema<IUser>(
       minlength: [6, 'Password must be at least 6 characters'],
       select: false,
     },
+    refreshTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -42,6 +48,7 @@ const userSchema = new Schema<IUser>(
       transform(_doc, ret) {
         const serialized = ret as Record<string, unknown>;
         delete serialized.password;
+        delete serialized.refreshTokenHash;
         delete serialized.__v;
         return serialized;
       },

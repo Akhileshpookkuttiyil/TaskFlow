@@ -8,7 +8,9 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   MONGO_URI: z.string().trim().min(1, 'MONGO_URI is required'),
   JWT_SECRET: z.string().trim().min(1, 'JWT_SECRET is required'),
-  JWT_EXPIRES_IN: z.string().trim().min(1).default('7d'),
+  JWT_REFRESH_SECRET: z.string().trim().min(1, 'JWT_REFRESH_SECRET is required'),
+  JWT_ACCESS_EXPIRES_IN: z.string().trim().min(1).default('15m'),
+  JWT_REFRESH_EXPIRES_IN: z.string().trim().min(1).default('7d'),
   CLIENT_URL: z.string().trim().min(1).default('http://localhost:5173'),
 });
 
